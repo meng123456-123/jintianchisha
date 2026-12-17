@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="今天吃啥">
+<meta name="theme-color" content="#fdf8f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a1613" media="(prefers-color-scheme: dark)">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./assets/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
+<link rel="apple-touch-startup-image" href="./assets/ipad-land-2360x1640.png" media="(device-width: 820px) and (device-height: 1180px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)">
+<link rel="apple-touch-startup-image" href="./assets/ipad-port-1640x2360.png" media="(device-width: 820px) and (device-height: 1180px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="./assets/splash-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="./assets/splash-1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3)">
+<title>今天吃啥 · 菜谱本</title>
+<style>
+:root{
+  --bg:#fdf8f5; --bg2:#f7efe9; --card:#ffffff; --text:#2b2320; --sub:#8a7a70;
+  --line:#f0e4dc; --red:#e2503a; --red2:#ff8155; --orange:#ff9a3c;
+  --green:#3aa76d; --yellow:#f0b429; --shadow:0 6px 20px rgba(120,70,40,.08);
+  --radius:20px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#17130f;--bg2:#1f1a16;--card:#241d18;--text:#f6efe9;--sub:#a6968b;
+  --line:#3a2e26;--red:#ff6a52;--red2:#ff8a63;--orange:#ffa055;--green:#4dc98a;
+  --yellow:#f5c14a;--shadow:0 6px 20px rgba(0,0,0,.28)}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;font-size:15px;overscroll-behavior:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer}
+input,textarea{outline:none}
+
+/* 顶部细工具栏 */
+.topbar{height:calc(50px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 14px 0;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);background:var(--bg);flex:none}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px;letter-spacing:.5px}
+.brand .dot{width:24px;height:24px;border-radius:8px;background:linear-gradient(140deg,var(--red),var(--orange));display:grid;place-items:center;font-size:13px;color:#fff}
+.spacer{flex:1}
+.btn{border-radius:12px;padding:8px 13px;font-weight:700;font-size:13.5px;background:var(--bg2);border:1px solid var(--line);white-space:nowrap}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(140deg,var(--red),var(--red2));color:#fff;border:0;box-shadow:0 4px 12px rgba(226,80,58,.25)}
+.btn.ghost{background:none;border:1px solid var(--line)}
+.btn.tiny{padding:5px 9px;font-size:12px;border-radius:9px}
+.btn.danger{color:var(--red);border-color:rgba(226,80,58,.3)}
+
+/* 三栏骨架 */
+.app{display:flex;height:calc(100% - 50px - env(safe-area-inset-top));min-height:0}
+.rail{width:78px;flex:none;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 0;background:var(--bg)}
+.rail button{width:58px;height:62px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--sub);font-size:11px;font-weight:600}
+.rail button i{font-style:normal;font-size:21px;line-height:1;display:grid;place-items:center}
+.rail button svg,.bottomnav svg{width:24px;height:24px}
+.bottomnav button i{display:grid;place-items:center}
+.rail button.on{background:var(--bg2);color:var(--red);box-shadow:inset 0 0 0 1px var(--line)}
+
+.pane{display:flex;flex-direction:column;min-height:0;min-width:0}
+.pane-list{width:346px;flex:none;border-right:1px solid var(--line);background:var(--bg)}
+.pane-main{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column}
+
+/* 列表栏 */
+.list-head{padding:12px 14px 8px;display:flex;flex-direction:column;gap:9px;flex:none}
+.search{display:flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:8px 11px}
+.search input{border:0;background:none;flex:1;font-size:14px;min-width:0}
+.search span{color:var(--sub);font-size:14px}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:5px 11px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:12.5px;color:var(--sub);font-weight:600}
+.chip.on{background:var(--red);border-color:var(--red);color:#fff}
+.list-body{flex:1;overflow-y:auto;padding:6px 10px 16px}
+.item{display:flex;gap:10px;padding:11px 10px;border-radius:14px;margin-bottom:4px;align-items:center}
+.item:active{background:var(--bg2)}
+.item.on{background:var(--card);box-shadow:var(--shadow)}
+.item .em{width:38px;height:38px;border-radius:12px;background:linear-gradient(140deg,#fff2e9,#ffe2d1);display:grid;place-items:center;font-size:18px;flex:none}
+@media (prefers-color-scheme:dark){.item .em{background:linear-gradient(140deg,#33261d,#3b2b20)}}
+.item .tx{flex:1;min-width:0}
+.item .tx b{display:block;font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .tx span{font-size:11.5px;color:var(--sub)}
+.item .ck{width:22px;height:22px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;color:#fff;flex:none}
+.item .ck.on{background:var(--green);border-color:var(--green)}
+
+/* 详情 */
+.detail{padding:18px 22px 24px;flex:1;display:flex;flex-direction:column;min-height:0}
+.dhead{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+.dhead h1{margin:0;font-size:26px;font-weight:850;letter-spacing:.5px;line-height:1.25}
+.dhead .meta{font-size:12.5px;color:var(--sub);margin-top:5px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.seg{display:flex;background:var(--bg2);border-radius:12px;padding:3px;gap:2px;flex:none}
+.seg button{padding:6px 11px;border-radius:9px;font-size:12.5px;font-weight:700;color:var(--sub)}
+.seg button.on{background:var(--card);color:var(--red);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.stars{display:flex;gap:2px;font-size:15px}
+.stars i{font-style:normal;filter:grayscale(1);opacity:.45}
+.stars i.on{filter:none;opacity:1}
+
+.dbody{display:grid;grid-template-columns:minmax(240px,0.85fr) minmax(280px,1.15fr);gap:16px;align-items:stretch;flex:1;min-height:0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 16px 12px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:auto;max-height:100%}
+.box h2{margin:0 0 10px;font-size:14px;font-weight:800;color:var(--sub);letter-spacing:1px;display:flex;align-items:center;justify-content:space-between}
+.box h2 em{font-style:normal;font-size:11.5px;font-weight:600;opacity:.8}
+.ing{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:14.5px}
+.ing:last-child{border-bottom:0}
+.ing .nm{flex:1;min-width:0}
+.ing .qt{font-weight:700;color:var(--red);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ing .tick{width:19px;height:19px;border-radius:6px;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:11px;color:transparent}
+.ing.done{opacity:.45}
+.ing.done .nm{text-decoration:line-through}
+.ing.done .tick{background:var(--green);border-color:var(--green);color:#fff}
+
+.step{display:flex;gap:10px;padding:11px 0;border-bottom:1px dashed var(--line)}
+.step:last-child{border-bottom:0}
+.step .no{width:23px;height:23px;border-radius:50%;background:linear-gradient(140deg,var(--red),var(--red2));color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;flex:none;margin-top:1px}
+.step .tx{flex:1;font-size:14.5px;line-height:1.62}
+.timer-chip{display:inline-flex;align-items:center;gap:4px;margin-top:6px;background:rgba(255,154,60,.14);color:#c97612;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700}
+@media (prefers-color-scheme:dark){.timer-chip{color:#ffb266;background:rgba(255,154,60,.16)}}
+
+.tip{margin-top:14px;background:rgba(240,180,41,.1);border-radius:14px;padding:11px 13px;font-size:13.5px;line-height:1.6;color:var(--text)}
+.tip b{color:var(--yellow);font-size:12px;display:block;margin-bottom:3px;letter-spacing:.5px}
+
+.vids{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.vbtn{display:inline-flex;align-items:center;gap:7px;border-radius:13px;padding:10px 14px;font-size:13.5px;font-weight:700;background:var(--card);border:1px solid var(--line)}
+.vbtn.primary{background:linear-gradient(140deg,var(--red),var(--red2));color:#fff;border:0}
+.vbtn .sub{font-weight:500;font-size:11px;opacity:.75}
+.srcbar{margin-top:12px;font-size:12px;color:var(--sub);line-height:1.7;word-break:break-all}
+
+.back-btn{display:none;align-items:center;gap:4px;font-size:14px;font-weight:700;color:var(--red);padding:2px 0 8px}
+@media (max-width:760px){
+  .float-timer{left:50%;right:auto;transform:translateX(-50%) translateY(160%)}
+  .float-timer.show{transform:translateX(-50%) translateY(0)}.back-btn{display:inline-flex}}
+.empty{padding:60px 24px;text-align:center;color:var(--sub);line-height:1.8}
+.empty .big{font-size:46px;display:block;margin-bottom:12px;opacity:.9}
+
+/* 采购 */
+.shop-hint{font-size:12.5px;color:var(--sub);margin-bottom:12px}
+.shop-group{margin-bottom:16px}
+.shop-group h3{margin:0 0 8px;font-size:13px;font-weight:800;color:var(--sub);letter-spacing:1px}
+.shop-item{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:6px;font-size:14.5px}
+.shop-item .qt{margin-left:auto;font-weight:800;color:var(--red)}
+.shop-item.done{opacity:.45}
+.shop-item.done .nm{text-decoration:line-through}
+.shop-total{font-size:12.5px;color:var(--sub);margin:6px 0 14px}
+
+/* 设置 */
+.set{padding:18px 22px 40px;max-width:780px;margin:0 auto}
+.set-row{display:flex;align-items:center;gap:14px;padding:15px 0;border-bottom:1px solid var(--line)}
+.set-row .k{flex:1}
+.set-row .k>b{display:block;font-size:14.5px}
+.set-row .k span{font-size:12px;color:var(--sub);line-height:1.5;display:block;margin-top:3px}
+
+/* 弹层 */
+.modal{position:fixed;inset:0;background:rgba(40,20,10,.42);z-index:60;display:none;align-items:center;justify-content:center;padding:20px}
+.modal.show{display:flex}
+.sheet{background:var(--card);border-radius:22px;width:100%;max-width:720px;max-height:88vh;overflow:auto;padding:20px 22px 22px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.sheet h2{margin:0 0 4px;font-size:19px}
+.sheet .hint{font-size:12.5px;color:var(--sub);margin:0 0 12px;line-height:1.6}
+.field{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:5px}
+.field:focus{border-color:var(--red)}
+textarea.field{resize:vertical;line-height:1.65}
+label.lb{display:block;font-size:12px;color:var(--sub);font-weight:700;margin:11px 0 0;letter-spacing:.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:1.4fr .8fr .8fr;gap:6px;margin-bottom:6px}
+.rowline{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.rowline .del{width:30px;height:30px;border-radius:9px;color:var(--sub);background:var(--bg2);flex:none;font-size:15px}
+.actions{display:flex;gap:9px;justify-content:flex-end;margin-top:16px}
+.actions .btn{padding:11px 18px;font-size:14px;border-radius:13px}
+
+/* 计时浮条 */
+.float-timer{position:fixed;left:auto;right:24px;transform:translateY(160%);bottom:calc(18px + env(safe-area-inset-bottom));background:#2b2320;color:#fff;border-radius:18px;padding:12px 16px;display:flex;align-items:center;gap:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:70;transition:.28s}
+.float-timer.show{transform:translateY(0)}
+.float-timer .t{font-size:24px;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.float-timer .n{font-size:11.5px;opacity:.7;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.float-timer button{color:#fff;font-size:12.5px;font-weight:700;background:rgba(255,255,255,.16);padding:7px 11px;border-radius:10px}
+
+.toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-90px);background:#2b2320;color:#fff;padding:10px 17px;border-radius:999px;font-size:13.5px;z-index:90;transition:.25s;box-shadow:0 8px 24px rgba(0,0,0,.22);white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.updatebar{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:65;max-width:560px;margin:auto;background:#2b2320;color:#fff;border-radius:14px;padding:11px 14px;display:none;align-items:center;justify-content:space-between;gap:12px;font-size:13.5px}
+.updatebar.show{display:flex}
+.updatebar button{background:var(--red);color:#fff;border-radius:9px;padding:7px 12px;font-weight:700;white-space:nowrap}
+
+body.mode-settings .pane-list{display:none}
+.bottomnav{display:none}
+video{width:100%;border-radius:14px;background:#000}
+
+/* ===== 窄屏降级 ===== */
+@media (max-width:1023px){
+  .pane-list{width:290px}
+  .detail{display:block}
+  .dbody{grid-template-columns:1fr;display:flex;flex-direction:column;gap:14px}
+  .box{overflow:visible;max-height:none}
+  .box .tip{margin-top:10px}
+  .detail{padding:16px 16px 26px}
+  .dhead h1{font-size:23px}
+}
+@media (max-width:760px){
+  .rail{display:none}
+  .pane-list{width:100%;border-right:0}
+  body.mode-detail .pane-list{display:none}
+  body.mode-detail .pane-main{display:flex}
+  body:not(.mode-detail) .pane-main{display:none}
+  body.mode-settings .pane-list{display:none}
+  body.mode-settings .pane-main{display:flex}
+  .bottomnav{display:flex;position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:50}
+  .bottomnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--sub);padding:4px 0}
+  .bottomnav button i{font-style:normal;font-size:20px}
+  .bottomnav button.on{color:var(--red)}
+  .app{height:calc(100% - 50px - env(safe-area-inset-top) - 56px - env(safe-area-inset-bottom))}
+  .detail{padding:14px 14px 30px}
+  .grid2{grid-template-columns:1fr}
+  .sheet{padding:16px 16px 20px;border-radius:18px}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><span class="dot">🍲</span><span>今天吃啥</span></div>
+  <div class="spacer"></div>
+  <button class="btn ghost" onclick="openImport()">粘贴导入</button>
+  <button class="btn primary" onclick="openEdit(null)">＋ 新建</button>
+</div>
+
+<div class="app">
+  <!-- 左侧竖排导航（横屏） -->
+  <nav class="rail">
+    <button data-rail="recipes" class="on" onclick="setMode('recipes')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"/><path d="M8 8.5h6M8 12h5"/></svg></i>菜谱</button>
+    <button data-rail="shop" onclick="setMode('shop')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h2l2.2 10.2a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.6L20 8H6"/><circle cx="10" cy="20" r="1.3"/><circle cx="17.5" cy="20" r="1.3"/></svg></i>采购</button>
+    <button data-rail="settings" onclick="setMode('settings')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h9M17 17h3"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="17" r="2"/></svg></i>设置</button>
+  </nav>
+
+  <!-- 列表栏 -->
+  <aside class="pane pane-list">
+    <div class="list-head">
+      <div class="search"><span>🔍</span><input id="searchInput" placeholder="搜菜名，或搜“土豆”" oninput="renderList()"></div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="list-body" id="listBody"></div>
+  </aside>
+
+  <!-- 主区 -->
+  <main class="pane pane-main" id="paneMain"></main>
+</div>
+
+<nav class="bottomnav">
+  <button data-bn="recipes" class="on" onclick="setMode('recipes');closeDetailOnPhone()"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"/><path d="M8 8.5h6M8 12h5"/></svg></i>菜谱</button>
+  <button data-bn="shop" onclick="setMode('shop')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h2l2.2 10.2a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.6L20 8H6"/><circle cx="10" cy="20" r="1.3"/><circle cx="17.5" cy="20" r="1.3"/></svg></i>采购</button>
+  <button data-bn="settings" onclick="setMode('settings')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h9M17 17h3"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="17" r="2"/></svg></i>设置</button>
+</nav>
+
+<!-- 导入弹层 -->
+<div class="modal" id="importModal">
+  <div class="sheet">
+    <h2>粘贴导入</h2>
+    <p class="hint">把整理好的文字整段粘进来，会自动拆成菜谱卡。多条之间用一行 <b>---</b> 分隔。</p>
+    <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+      <button class="btn tiny" onclick="pasteFromClipboard()">📋 读取剪贴板</button>
+      <button class="btn tiny" onclick="fillTemplate()">插入格式模板</button>
+    </div>
+    <textarea class="field" id="importText" style="min-height:210px" placeholder="菜名：土豆炖鸡块&#10;份量：2 人份&#10;食材：&#10;- 鸡腿 2 个&#10;- 土豆 2 个&#10;做法：&#10;1. 鸡腿切块焯水&#10;2. 土豆煎至微黄，加水炖 20 分钟&#10;小贴士：土豆先煎更粉&#10;博主：某某&#10;来源：https://v.douyin.com/xxxxxx"></textarea>
+    <div id="importPreview" style="margin-top:12px"></div>
+    <div class="actions">
+      <button class="btn ghost" onclick="closeModal('importModal')">取消</button>
+      <button class="btn" onclick="previewImport()">解析预览</button>
+      <button class="btn primary" onclick="doImport()">确认导入</button>
+    </div>
+  </div>
+</div>
+
+<!-- 编辑弹层 -->
+<div class="modal" id="editModal">
+  <div class="sheet">
+    <h2 id="editTitle">新建菜谱</h2>
+    <p class="hint">每一项都能改。食材写「名字 数量 单位」，比如「鸡腿 2 个」「盐 少许」。</p>
+    <label class="lb">菜名</label>
+    <input class="field" id="eName" placeholder="例：土豆炖鸡块">
+    <div class="grid2">
+      <div><label class="lb">菜谱原本份量</label>
+        <select class="field" id="eBase"><option value="1">1 人份</option><option value="2" selected>2 人份</option><option value="3">3 人份</option></select>
+      </div>
+      <div><label class="lb">分类</label>
+        <input class="field" id="eCat" placeholder="家常 / 汤 / 快手" value="家常">
+      </div>
+    </div>
+    <label class="lb">食材</label>
+    <div id="eIngs"></div>
+    <button class="btn tiny" style="margin-top:4px" onclick="addIngRow()">＋ 加一行食材</button>
+    <label class="lb">做法</label>
+    <div id="eSteps"></div>
+    <button class="btn tiny" style="margin-top:4px" onclick="addStepRow()">＋ 加一步</button>
+    <label class="lb">小贴士</label>
+    <textarea class="field" id="eTip" style="min-height:60px" placeholder="选填"></textarea>
+    <div class="grid2">
+      <div><label class="lb">博主</label><input class="field" id="eBlogger" placeholder="选填"></div>
+      <div><label class="lb">原视频链接</label><input class="field" id="eSrc" placeholder="选填，https://v.douyin.com/…"></div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" onclick="closeModal('editModal')">取消</button>
+      <button class="btn primary" onclick="saveEdit()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 视频播放弹层 -->
+<div class="modal" id="videoModal">
+  <div class="sheet" style="max-width:900px">
+    <h2 id="videoTitle">视频</h2>
+    <div id="videoWrap" style="margin-top:12px"></div>
+    <div class="actions"><button class="btn ghost" onclick="closeVideo()">关闭</button></div>
+  </div>
+</div>
+
+<!-- 计时浮条 -->
+<div class="float-timer" id="floatTimer">
+  <div><div class="t" id="ftTime">00:00</div><div class="n" id="ftName"></div></div>
+  <button onclick="toggleFt()" id="ftBtn">暂停</button>
+  <button onclick="stopFt()">关闭</button>
+</div>
+
+<div class="updatebar" id="updateBar"><span>发现新版本，更新后菜谱仍会保留。</span><button onclick="location.reload()">点这里更新</button></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= 基础 ================= */
+const KEY='jintianchisha-v1';
+const CATS=['全部','家常','快手','汤','面食','烘焙','其他'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const DEF={recipes:[],sel:[],filter:'全部',q:'',mode:'recipes',cur:null};
+let db=loadDB();
+
+function loadDB(){
+  try{
+    const raw=JSON.parse(localStorage.getItem(KEY)||'{}');
+    return Object.assign({},DEF,raw);
+  }catch(e){return JSON.parse(JSON.stringify(DEF))}
+}
+function saveDB(){
+  // 不把 blob 写进 localStorage
+  localStorage.setItem(KEY,JSON.stringify(db));
+}
+function uid(){return 'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),1900)}
+function closeModal(id){$(id).classList.remove('show')}
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m&&m.id!=='videoModal')m.classList.remove('show')}));
+
+/* ================= 份量格式化 ================= */
+function fmtNum(v){
+  if(!isFinite(v)||v<=0)return '';
+  if(v>=20){ return String(v>=100?Math.round(v/10)*10:Math.round(v)); }
+  const q=Math.round(v*4)/4, w=Math.floor(q), f=+(q-w).toFixed(2);
+  const map={0:'',0.25:'¼',0.5:'½',0.75:'¾'};
+  if(w===0)return map[f]||String(q);
+  return String(w)+(map[f]||'');
+}
+function ingQty(ing,scale){
+  if(ing.qty==null||ing.qty===''||isNaN(ing.qty))return ing.note||'适量';
+  const v=Number(ing.qty)*scale;
+  return fmtNum(v)+(ing.unit||'');
+}
+
+/* ================= 解析粘贴文本 ================= */
+const CN={'半':0.5,'一':1,'二':2,'两':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10};
+
+function parseIngLine(line){
+  let s=String(line).replace(/^[\s\-–—·•*]+/,'').trim();
+  if(!s)return null;
+  let m=s.match(/^(.*?)\s*([0-9]+(?:\.[0-9]+)?)\s*([^\s0-9]*)\s*$/);
+  if(m&&m[1].trim()){
+    return {name:m[1].trim(),qty:parseFloat(m[2]),unit:(m[3]||'').trim(),note:''};
+  }
+  m=s.match(/^(.*?)\s*([半一二两三四五六七八九十])\s*([^\s0-9]*)\s*$/);
+  if(m&&m[1].trim()&&!(m[1].trim().length===0)){
+    return {name:m[1].trim(),qty:CN[m[2]],unit:(m[3]||'').trim(),note:''};
+  }
+  const parts=s.split(/\s+/);
+  if(parts.length>=2){
+    const last=parts[parts.length-1];
+    if(/^(少许|适量|少量|酌情|若干|依个人口味|按需)/.test(last))
+      return {name:parts.slice(0,-1).join(' '),qty:null,unit:'',note:last};
+  }
+  return {name:s,qty:null,unit:'',note:''};
+}
+
+function clean(v){return String(v==null?'':v).replace(/^[:：\s]+/,'').trim();}
+function parseBlocks(text){
+  const norm=String(text).replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+  const blocks=norm.split(/^\s*-{3,}\s*$/m).map(b=>b.trim()).filter(Boolean);
+  return blocks.map(parseOne).filter(r=>r.name);
+}
+
+function parseOne(block){
+  const lines=block.split('\n');
+  const r={id:uid(),name:'',basePortions:2,viewPortions:3,cat:'家常',ings:[],steps:[],tip:'',blogger:'',src:'',stars:0,cooked:0,createdAt:Date.now(),hasVideo:false,videoSize:0};
+  let mode='';
+  let firstNonEmpty='';
+  for(let raw of lines){
+    let line=raw.trim();
+    if(!line)continue;
+    if(!firstNonEmpty)firstNonEmpty=line;
+    let m;
+    if(m=line.match(/^菜\s*名\s*[:：]?\s*(.+)$/)){ r.name=m[1].trim(); mode=''; continue; }
+    if(m=line.match(/^份\s*量\s*[:：]?\s*(.+)$/)){
+      const n=m[1].match(/([0-9]+|[一二两三四五六七八九十])/);
+      if(n) r.basePortions=Math.min(3,Math.max(1,CN[n[1]]||parseInt(n[1],10)||2));
+      mode=''; continue;
+    }
+    if(/^食\s*材\s*[:：]?\s*$/.test(line)){ mode='ing'; continue; }
+    // 泛化的小标题：短且以冒号结尾，按关键词判断归属
+    if(/[:：]$/.test(line) && line.replace(/[:：\s]/g,'').length<=6){
+      const h=line.replace(/[:：\s]/g,'');
+      if(/食材|用料|材料|配料|原料|调料/.test(h)){ mode='ing'; continue; }
+      if(/做法|步骤|制作|做到|流程|烹饪|方法/.test(h)){ mode='step'; continue; }
+      continue;
+    }
+    if(/^(做\s*法|步\s*骤|制作方法)\s*[:：]?\s*$/.test(line)){ mode='step'; continue; }
+    if(m=line.match(/^小?\s*贴\s*士\s*[:：]?\s*(.*)$/)){ r.tip=clean(m[1]); mode=''; continue; }
+    if(m=line.match(/^(博\s*主|作\s*者|来源博主)\s*[:：]?\s*(.*)$/)){ r.blogger=clean(m[2]); mode=''; continue; }
+    if(m=line.match(/^(来\s*源|原视频|链接|视频链接)\s*[:：]?\s*(.*)$/)){ r.src=clean(m[2]); mode=''; continue; }
+    if(m=line.match(/^(分\s*类)\s*[:：]?\s*(.*)$/)){ r.cat=clean(m[2])||'家常'; mode=''; continue; }
+    if(/^\s*(?:\d+\s*[\.、\)）]|第[一二三四五六七八九十]+步)/.test(line)){
+      const t=line.replace(/^\s*(?:\d+\s*[\.、\)）]|第[一二三四五六七八九十]+步[-:：]?)\s*/,'').trim();
+      if(t)r.steps.push({text:t,mins:parseMins(t)});
+      mode='step'; continue;
+    }
+    if(mode==='ing'){
+      const ing=parseIngLine(line); if(ing)r.ings.push(ing); continue;
+    }
+    if(mode==='step'){
+      const t=line.replace(/^\s*(?:\d+[\.、\)）]|[（(]\d+[)）]|第[一二三四五六七八九十]+步[-:：]?)\s*/,'').trim();
+      if(t)r.steps.push({text:t,mins:parseMins(t)}); continue;
+    }
+    // 无前缀行：若含数字+动词，当步骤；否则当食材
+    if(!r.name){ r.name=line.replace(/[：:]\s*$/,''); }
+    else if(r.ings.length===0&&r.steps.length===0){ const ing=parseIngLine(line); if(ing)r.ings.push(ing); }
+  }
+  if(!r.name)r.name=firstNonEmpty.slice(0,30);
+  r.name=r.name.replace(/^#+\s*/,'').replace(/[：:]\s*$/,'').trim()||'未命名菜谱';
+  return r;
+}
+
+function parseMins(t){
+  let m=t.match(/(\d+)\s*(?:分钟|min|mins)/i);
+  if(m)return parseInt(m[1],10);
+  m=t.match(/(\d+)\s*(?:小时|h)/i);
+  if(m)return parseInt(m[1],10)*60;
+  m=t.match(/(\d+)\s*(?:秒)/);
+  if(m)return Math.max(1,Math.round(parseInt(m[1],10)/60));
+  return 0;
+}
+
+/* ================= 分类猜测 ================= */
+const CATMAP=[
+  ['调料',['盐','糖','生抽','老抽','酱油','蚝油','料酒','醋','胡椒','花椒','八角','桂皮','香叶','辣椒面','豆瓣酱','淀粉','味精','鸡精','香油','芝麻','孜然','五香粉','冰糖','蜂蜜','辣酱','番茄酱','沙拉酱','油']],
+  ['蛋奶',['蛋','牛奶','奶油','黄油','奶酪','芝士','酸奶','炼乳']],
+  ['水产',['鱼','虾','蟹','贝','蛤','鱿鱼','扇贝','海带','紫菜','蛏']],
+  ['肉类',['鸡','猪','牛','羊','排骨','五花','里脊','培根','腊肠','香肠','火腿','肉']],
+  ['蔬菜',['土豆','番茄','西红柿','黄瓜','胡萝卜','白菜','青菜','葱','姜','蒜','青椒','辣椒','洋葱','菠菜','芹菜','茄子','豆角','冬瓜','南瓜','香菇','蘑菇','木耳','莲藕','莴笋','生菜','娃娃菜','西兰花','花菜','玉米','山药','萝卜','韭菜','香菜','豆芽','豆腐','青笋','油菜']],
+  ['主食',['米','面','馒头','粉丝','米粉','年糕','面包','饺子皮','馄饨','挂面','意面','粉条']]
+];
+function guessCat(name){
+  for(const [cat,words] of CATMAP){
+    for(const w of words){ if(name.includes(w)) return cat; }
+  }
+  return '其他';
+}
+
+/* ================= 列表 ================= */
+function setMode(m){
+  db.mode=m; saveDB();
+  document.querySelectorAll('[data-rail]').forEach(b=>b.classList.toggle('on',b.dataset.rail===m));
+  document.querySelectorAll('[data-bn]').forEach(b=>b.classList.toggle('on',b.dataset.bn===m));
+  document.body.classList.toggle('mode-settings',m==='settings');
+  if(m!=='recipes')document.body.classList.remove('mode-detail');
+  renderAll();
+}
+
+function renderChips(){
+  const el=$('chips');
+  el.innerHTML=CATS.map(c=>`<button class="chip ${db.filter===c?'on':''}" onclick="setFilter('${c}')">${c}</button>`).join('');
+}
+function setFilter(c){db.filter=c;saveDB();renderChips();renderList();}
+
+function filtered(){
+  const q=(db.q||'').trim().toLowerCase();
+  return db.recipes.filter(r=>{
+    if(db.filter!=='全部'&&r.cat!==db.filter)return false;
+    if(!q)return true;
+    if(r.name.toLowerCase().includes(q))return true;
+    return (r.ings||[]).some(i=>(i.name||'').toLowerCase().includes(q));
+  });
+}
+
+function renderList(){
+  db.q=$('searchInput').value||'';
+  const list=filtered();
+  const el=$('listBody');
+  if(!list.length){
+    el.innerHTML=`<div class="empty" style="padding:40px 16px"><span class="big">🍳</span>还没有菜谱<br><span style="font-size:12.5px">点右上「粘贴导入」，或「＋新建」</span></div>`;
+    return;
+  }
+  const shopMode=db.mode==='shop';
+  el.innerHTML=list.map(r=>{
+    const on=(db.mode==='recipes')?r.id===db.cur:(db.sel||[]).includes(r.id);
+    return `<div class="item ${on?'on':''}" onclick="${shopMode?`toggleSel('${r.id}')`:`selectRecipe('${r.id}')`}">
+      <div class="em">${r.hasVideo?'🎬':'🍲'}</div>
+      <div class="tx"><b>${esc(r.name)}</b><span>${r.ings.length} 样食材 · ${r.steps.filter(s=>s.text&&s.text.indexOf('还没写')<0).length} 步${r.cooked?` · 做过 ${r.cooked} 次`:''}</span></div>
+      ${shopMode?`<div class="ck ${on?'on':''}">${on?'✓':''}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function selectRecipe(id){
+  db.cur=id; saveDB();
+  document.body.classList.add('mode-detail');
+  renderAll();
+}
+function closeDetailOnPhone(){document.body.classList.remove('mode-detail');}
+
+/* ================= 详情 ================= */
+function getCur(){return db.recipes.find(r=>r.id===db.cur)||null}
+
+function renderMain(){
+  const m=db.mode;
+  if(m==='shop'){ renderShop(); return; }
+  if(m==='settings'){ renderSettings(); return; }
+  renderDetail();
+}
+
+function renderDetail(){
+  const r=getCur();
+  const el=$('paneMain');
+  if(!r){
+    el.innerHTML=`<div class="empty"><span class="big">🍲</span>左边选一道菜<br><span style="font-size:12.5px">或者点右上「粘贴导入」，把抖音菜谱整段粘进来</span></div>`;
+    return;
+  }
+  const scale=(r.viewPortions||3)/(r.basePortions||2);
+  const ings=r.ings.length?r.ings.map((g,i)=>{
+    const cat=guessCat(g.name);
+    return `<div class="ing" onclick="tickIng('${r.id}','${i}')" data-k="${r.id}_${i}">
+      <div class="tick">✓</div>
+      <div class="nm">${esc(g.name)}</div>
+      <div class="qt">${esc(ingQty(g,scale))}</div>
+    </div>`;
+  }).join(''):'<div class="ing"><div class="nm" style="color:var(--sub)">还没写食材</div></div>';
+
+  const steps=r.steps.length?r.steps.map((s,i)=>`<div class="step">
+      <div class="no">${i+1}</div>
+      <div class="tx">${esc(s.text)}${s.mins>=2?`<br><span class="timer-chip" onclick="startTimer(${s.mins},'${esc(s.text).slice(0,20).replace(/'/g,'')}')">⏱ ${s.mins} 分钟 · 点我开始</span>`:''}</div>
+    </div>`).join(''):'<div class="step"><div class="tx" style="color:var(--sub)">还没写做法，点右上「编辑」补上</div></div>';
+
+  el.innerHTML=`<div class="detail">
+    <button class="back-btn" onclick="closeDetailOnPhone()">‹ 全部菜谱</button>
+    <div class="dhead">
+      <div style="flex:1;min-width:0">
+        <h1>${esc(r.name)}</h1>
+        <div class="meta">
+          <div class="seg">${[1,2,3].map(n=>`<button class="${(r.viewPortions||3)===n?'on':''}" onclick="setPortion('${r.id}',${n})">${n} 人份</button>`).join('')}</div>
+          <span class="stars">${[1,2,3,4,5].map(n=>`<i class="${(r.stars||0)>=n?'on':''}" onclick="setStars('${r.id}',${n})">★</i>`).join('')}</span>
+          ${r.cat?`<span>· ${esc(r.cat)}</span>`:''}
+        </div>
+      </div>
+      <button class="btn ghost" onclick="openEdit('${r.id}')">编辑</button>
+      <button class="btn ghost" onclick="cookOne('${r.id}')">今天做过</button>
+    </div>
+
+    <div class="dbody">
+      <div class="box">
+        <h2>食材 <em>${r.ings.length} 样</em></h2>
+        ${ings}
+        ${r.tip?`<div class="tip" style="margin-top:auto"><b>💡 小贴士</b>${esc(r.tip)}</div>`:''}
+      </div>
+      <div class="box">
+        <h2>做法 <em>${r.steps.length} 步</em></h2>
+        ${steps}
+      </div>
+    </div>
+
+    <div class="vids">
+      ${r.src?`<button class="vbtn primary" onclick="openOnline('${r.id}')">▶ 在线原视频 <span class="sub">抖音</span></button>`:''}
+      ${r.hasVideo
+        ? `<button class="vbtn primary" onclick="playLocal('${r.id}')">▶ 本地视频 <span class="sub">${(r.videoSize/1048576).toFixed(1)} MB</span></button>
+           <button class="vbtn" onclick="removeVideo('${r.id}')">移除本地视频</button>`
+        : `<button class="vbtn" onclick="pickVideo('${r.id}')">＋ 本地视频</button>`}
+    </div>
+    <div class="srcbar">
+      ${r.blogger?`👤 ${esc(r.blogger)}<br>`:''}
+      ${r.src?`🔗 <a href="${esc(r.src)}" target="_blank" style="color:inherit">${esc(r.src)}</a>`:''}
+      ${(!r.blogger&&!r.src)?'还没记来源，点「编辑」可以补上博主和原链接':''}
+    </div>
+  </div>`;
+  // 恢复勾选状态
+  document.querySelectorAll('.ing').forEach(el=>{
+    const k=el.dataset.k; if(ticked[k])el.classList.add('done');
+  });
+}
+
+let ticked={};
+function tickIng(id,i){
+  const k=id+'_'+i; ticked[k]=!ticked[k];
+  const el=document.querySelector(`.ing[data-k="${k}"]`);
+  if(el)el.classList.toggle('done',!!ticked[k]);
+}
+
+function setPortion(id,n){
+  const r=db.recipes.find(x=>x.id===id); if(!r)return;
+  r.viewPortions=n; saveDB(); renderDetail();
+}
+function setStars(id,n){
+  const r=db.recipes.find(x=>x.id===id); if(!r)return;
+  r.stars=(r.stars===n)?0:n; saveDB(); renderDetail();
+}
+function cookOne(id){
+  const r=db.recipes.find(x=>x.id===id); if(!r)return;
+  r.cooked=(r.cooked||0)+1; saveDB(); toast('记下啦，这道做过 '+r.cooked+' 次'); renderDetail(); renderList();
+}
+
+/* ================= 视频 ================= */
+function openOnline(id){
+  const r=db.recipes.find(x=>x.id===id); if(!r||!r.src)return;
+  window.open(r.src,'_blank');
+}
+
+let currentVideoURL=null;
+function closeVideo(){
+  const w=$('videoWrap');
+  w.innerHTML='';
+  if(currentVideoURL){URL.revokeObjectURL(currentVideoURL);currentVideoURL=null;}
+  closeModal('videoModal');
+}
+async function playLocal(id){
+  const blob=await idbGet(id);
+  if(!blob){toast('本地视频不见了，请重新导入');return;}
+  currentVideoURL=URL.createObjectURL(blob);
+  const r=db.recipes.find(x=>x.id===id);
+  $('videoTitle').textContent=r?r.name:'本地视频';
+  $('videoWrap').innerHTML=`<video src="${currentVideoURL}" controls autoplay playsinline></video>`;
+  $('videoModal').classList.add('show');
+}
+function pickVideo(id){
+  const input=document.createElement('input');
+  input.type='file'; input.accept='video/*';
+  input.onchange=async()=>{
+    const f=input.files&&input.files[0]; if(!f)return;
+    if(f.size>120*1048576){ toast('这个视频有点大（'+(f.size/1048576).toFixed(0)+'MB），可能占用较多空间'); }
+    try{
+      toast('正在保存…');
+      await idbPut(id,f);
+      const r=db.recipes.find(x=>x.id===id);
+      if(r){r.hasVideo=true;r.videoSize=f.size;saveDB();}
+      toast('本地视频存好了，断网也能看');
+      renderDetail();renderList();
+    }catch(e){toast('保存失败，可能空间不足')}
+  };
+  input.click();
+}
+async function removeVideo(id){
+  if(!confirm('移除这个菜谱的本地视频？文件会被删掉。'))return;
+  await idbDel(id);
+  const r=db.recipes.find(x=>x.id===id);
+  if(r){r.hasVideo=false;r.videoSize=0;saveDB();}
+  toast('已移除'); renderDetail(); renderList();
+}
+
+/* ================= 计时 ================= */
+let ft={id:null,left:0,total:0,name:''};
+function startTimer(mins,name){
+  stopFt();
+  ft.total=mins*60; ft.left=ft.total; ft.name=name||'计时';
+  $('ftName').textContent=ft.name;
+  $('floatTimer').classList.add('show');
+  drawFt();
+  ft.id=setInterval(()=>{
+    ft.left--;
+    if(ft.left<=0){clearInterval(ft.id);ft.id=null;$('ftTime').textContent='00:00';$('ftBtn').textContent='完成';
+      if(navigator.vibrate)navigator.vibrate([200,120,200]);
+      toast('时间到啦～');return;}
+    drawFt();
+  },1000);
+  $('ftBtn').textContent='暂停';
+}
+function drawFt(){
+  const m=Math.floor(ft.left/60),s=ft.left%60;
+  $('ftTime').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+}
+function toggleFt(){
+  if(ft.id){clearInterval(ft.id);ft.id=null;$('ftBtn').textContent='继续';}
+  else{
+    if(ft.left<=0)return;
+    ft.id=setInterval(()=>{ft.left--;if(ft.left<=0){clearInterval(ft.id);ft.id=null;drawFt();$('ftBtn').textContent='完成';toast('时间到啦～');return;}drawFt();},1000);
+    $('ftBtn').textContent='暂停';
+  }
+}
+function stopFt(){
+  if(ft.id)clearInterval(ft.id);
+  ft.id=null;$('floatTimer').classList.remove('show');
+}
+
+/* ================= 采购 ================= */
+function toggleSel(id){
+  db.sel=db.sel||[];
+  const i=db.sel.indexOf(id);
+  if(i>=0)db.sel.splice(i,1);else db.sel.push(id);
+  saveDB(); renderList(); renderShop();
+}
+
+function renderShop(){
+  (db.sel||[]).forEach(id=>{});
+  const picked=db.recipes.filter(r=>(db.sel||[]).includes(r.id));
+  const el=$('paneMain');
+  if(!picked.length){
+    el.innerHTML=`<div class="detail"><h1 style="font-size:22px;margin:0 0 6px">🛒 采购清单</h1>
+      <p class="shop-hint">在左边勾选要做几道菜，食材会自动汇总、去重、按类别分好。</p>
+      <div class="empty"><span class="big">🧺</span>还没选菜<br><span style="font-size:12.5px">左边勾一下，这里马上算好</span></div></div>`;
+    return;
+  }
+  const groups={};
+  picked.forEach(r=>{
+    const scale=(r.viewPortions||3)/(r.basePortions||2);
+    r.ings.forEach(g=>{
+      const cat=guessCat(g.name);
+      const key=cat+'|'+g.name+'|'+(g.unit||'');
+      if(!groups[key])groups[key]={cat,name:g.name,unit:g.unit||'',qty:0,note:g.note||'',hasQty:false};
+      const it=groups[key];
+      if(g.qty!=null&&!isNaN(g.qty)){ it.qty+=Number(g.qty)*scale; it.hasQty=true; }
+      else if(g.note&&!it.note) it.note=g.note;
+    });
+  });
+  const order=['蔬菜','肉类','水产','蛋奶','主食','调料','其他'];
+  const byCat={};
+  Object.values(groups).forEach(it=>{ (byCat[it.cat]=byCat[it.cat]||[]).push(it); });
+
+  let html=`<div class="detail"><div style="display:flex;align-items:center;gap:12px;margin-bottom:4px">
+    <h1 style="font-size:22px;margin:0;flex:1">🛒 采购清单</h1>
+    <button class="btn ghost" onclick="copyShop()">复制清单</button>
+    <button class="btn ghost" onclick="clearSel()">清空</button>
+  </div>
+  <p class="shop-hint">这 ${picked.length} 道菜：${picked.map(r=>esc(r.name)).join('、')}</p>
+  <p class="shop-total">共 ${Object.keys(groups).length} 样食材</p>`;
+
+  order.forEach(cat=>{
+    const arr=byCat[cat]; if(!arr)return;
+    html+=`<div class="shop-group"><h3>${cat}</h3>`;
+    arr.forEach(it=>{
+      const q=it.hasQty?fmtNum(it.qty)+it.unit:(it.note||'适量');
+      const k='s_'+it.cat+'_'+it.name;
+      html+=`<div class="shop-item" onclick="tickShop(this)" data-k="${esc(k)}">
+        <div class="ck ${shopTicked[k]?'on':''}" style="width:20px;height:20px;border-radius:6px;border:2px solid var(--line);display:grid;place-items:center;font-size:11px;color:#fff;${shopTicked[k]?'background:var(--green);border-color:var(--green)':''}">✓</div>
+        <div class="nm">${esc(it.name)}</div><div class="qt">${esc(q)}</div></div>`;
+    });
+    html+='</div>';
+  });
+  html+='</div>';
+  el.innerHTML=html;
+  el.querySelector('.detail').addEventListener('click',()=>{});
+  el.querySelectorAll('.shop-item').forEach(n=>n.classList.toggle('done',!!shopTicked[n.dataset.k]));
+}
+let shopTicked={};
+function tickShop(el){
+  const k=el.dataset.k; shopTicked[k]=!shopTicked[k];
+  el.classList.toggle('done',!!shopTicked[k]);
+  const ck=el.querySelector('.ck');
+  if(ck){ck.style.background=shopTicked[k]?'var(--green)':'';ck.style.borderColor=shopTicked[k]?'var(--green)':'';}
+}
+function clearSel(){db.sel=[];saveDB();shopTicked={};renderList();renderShop();}
+function copyShop(){
+  const clamped=db.recipes.filter(r=>(db.sel||[]).includes(r.id));
+  if(!clamped.length)return;
+  const lines=['【采购清单】'];
+  clamped.forEach(r=>lines.push('· '+r.name));
+  lines.push('');
+  document.querySelectorAll('.shop-group').forEach(g=>{
+    lines.push(g.querySelector('h3').textContent);
+    g.querySelectorAll('.shop-item').forEach(i=>{
+      const nm=i.querySelector('.nm').textContent, qt=i.querySelector('.qt').textContent;
+      lines.push('  ☐ '+nm+'  '+qt);
+    });
+  });
+  const txt=lines.join('\n');
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(txt).then(()=>toast('清单已复制，可发到微信')).catch(()=>fallbackCopy(txt));
+  else fallbackCopy(txt);
+}
+function fallbackCopy(t){
+  const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');toast('清单已复制')}catch(e){toast('复制失败，请手动选择')}
+  ta.remove();
+}
+
+/* ================= 设置 ================= */
+async function renderSettings(){
+  const el=$('paneMain');
+  let usage='—',quota='—';
+  try{
+    if(navigator.storage&&navigator.storage.estimate){
+      const est=await navigator.storage.estimate();
+      usage=(est.usage/1048576).toFixed(1)+' MB';
+      quota=(est.quota/1073741824).toFixed(1)+' GB';
+    }
+  }catch(e){}
+  const vids=db.recipes.filter(r=>r.hasVideo);
+  const vSize=vids.reduce((a,b)=>a+(b.videoSize||0),0)/1048576;
+  const last=db.lastBackup?new Date(db.lastBackup):null;
+  const days=last?Math.floor((Date.now()-db.lastBackup)/86400000):null;
+
+  el.innerHTML=`<div class="set">
+    <h1 style="font-size:22px;margin:0 0 4px">⚙️ 设置</h1>
+    <p class="shop-hint">菜谱只存在这台设备上，别人打开这个网址看到的是空的。</p>
+
+    <div class="set-row"><div class="k"><b>导出备份</b><span>生成一个 .json 文件，含所有菜谱文字${last?`；上次：${last.toLocaleDateString('zh-CN')}`:'；还没备份过'}${days!=null&&days>=7?`（已 ${days} 天）`:''}</span></div>
+      <button class="btn primary" onclick="exportBackup()">导出</button></div>
+
+    <div class="set-row"><div class="k"><b>导入备份</b><span>选一个之前导出的 .json，把菜谱恢复回来</span></div>
+      <button class="btn ghost" onclick="pickImport()">导入</button></div>
+
+    <div class="set-row"><div class="k"><b>本地视频</b><span>${vids.length} 个，约 ${vSize.toFixed(1)} MB。<b style="color:var(--red)">视频不进备份</b>，删缓存会丢，原件请自己留一份。</span></div>
+      <button class="btn ghost" onclick="listVideos()">查看</button></div>
+
+    <div class="set-row"><div class="k"><b>存储占用</b><span>已用 ${usage} / 可用约 ${quota}</span></div></div>
+
+    <div class="set-row"><div class="k"><b>菜谱数量</b><span>${db.recipes.length} 道</span></div></div>
+
+    <div class="set-row"><div class="k"><b>关于</b><span>今天吃啥 · 本地菜谱本　v1.0<br>数据只在本机，不上传。iPad 横屏使用体验最佳。</span></div></div>
+  </div>`;
+}
+async function listVideos(){
+  const v=db.recipes.filter(r=>r.hasVideo);
+  if(!v.length)return toast('还没有存本地视频');
+  alert('已存本地视频：\n\n'+v.map(r=>'· '+r.name+'  ('+(r.videoSize/1048576).toFixed(1)+' MB)').join('\n'));
+}
+
+/* ================= 备份 ================= */
+function exportBackup(){
+  const data={app:'jintianchisha',version:1,exportedAt:new Date().toISOString(),recipes:db.recipes};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  const d=new Date();
+  const name='今天吃啥备份_'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.json';
+  a.href=URL.createObjectURL(blob); a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+  db.lastBackup=Date.now(); saveDB();
+  toast('已导出（不含视频）'); renderSettings();
+}
+function pickImport(){
+  const input=document.createElement('input');
+  input.type='file'; input.accept='.json,application/json';
+  input.onchange=()=>{
+    const f=input.files&&input.files[0]; if(!f)return;
+    const fr=new FileReader();
+    fr.onload=()=>{
+      try{
+        const d=JSON.parse(fr.result);
+        const rs=d.recipes||d;
+        if(!Array.isArray(rs))throw 0;
+        const cnt=rs.length;
+        const when=d.exportedAt?new Date(d.exportedAt).toLocaleString('zh-CN'):'未知时间';
+        if(!confirm(`这份备份有 ${cnt} 道菜（导出时间：${when}）。\n\n点确定＝合并进来（同名会多一条）；点取消＝放弃。`))return;
+        rs.forEach(r=>{
+          const nr=Object.assign({},r);
+          nr.id=r.id&&!db.recipes.some(x=>x.id===r.id)?r.id:uid();
+          nr.hasVideo=false; nr.videoSize=0;
+          db.recipes.push(nr);
+        });
+        saveDB(); toast('导入了 '+cnt+' 道菜'); renderAll();
+      }catch(e){toast('这个文件读不懂，可能不是「今天吃啥」的备份')}
+    };
+    fr.readAsText(f);
+  };
+  input.click();
+}
+
+/* ================= 导入弹层 ================= */
+function openImport(){ $('importText').value=''; $('importPreview').innerHTML=''; $('importModal').classList.add('show'); }
+async function pasteFromClipboard(){
+  try{
+    const t=await navigator.clipboard.readText();
+    if(!t)return toast('剪贴板是空的');
+    $('importText').value=t; toast('已粘贴'); previewImport();
+  }catch(e){ toast('没权限读剪贴板，请长按输入框粘贴'); }
+}
+function fillTemplate(){
+  $('importText').value=`菜名：土豆炖鸡块
+份量：2 人份
+食材：
+- 鸡腿 2 个
+- 土豆 2 个
+- 生抽 2 勺
+- 盐 少许
+做法：
+1. 鸡腿切块焯水，撇净浮沫
+2. 土豆切滚刀块，热油煎至微黄
+3. 下鸡块和生抽翻炒，加水没过食材，小火炖 20 分钟
+4. 收汁前放盐调味
+小贴士：土豆先煎过更粉，不容易炖烂
+博主：某某厨房
+来源：https://v.douyin.com/xxxxxx`;
+  previewImport();
+}
+let parsedCache=[];
+function previewImport(){
+  const t=$('importText').value.trim();
+  if(!t){$('importPreview').innerHTML='';parsedCache=[];return}
+  parsedCache=parseBlocks(t);
+  const el=$('importPreview');
+  if(!parsedCache.length){el.innerHTML='<div class="tip">没解析出内容，检查一下格式（菜名、食材、做法）</div>';return}
+  el.innerHTML='<div style="font-size:12.5px;color:var(--sub);margin-bottom:6px">解析到 '+parsedCache.length+' 道，确认后导入：</div>'+
+    parsedCache.map(r=>`<div class="box" style="margin-bottom:8px;padding:12px 14px">
+      <b style="font-size:15px">${esc(r.name)}</b>
+      <div style="font-size:12.5px;color:var(--sub);margin-top:4px">${r.ings.length} 样食材 · ${r.steps.length} 步 · ${r.basePortions} 人份${r.blogger?' · '+esc(r.blogger):''}</div>
+    </div>`).join('');
+}
+function doImport(){
+  const t=$('importText').value.trim();
+  if(!t)return toast('先粘内容进来');
+  if(!parsedCache.length)previewImport();
+  if(!parsedCache.length)return toast('没解析出内容');
+  parsedCache.forEach(r=>{r.viewPortions=3;db.recipes.unshift(r)});
+  saveDB();
+  toast('导入 '+parsedCache.length+' 道菜');
+  closeModal('importModal');
+  db.cur=db.recipes[0].id;
+  setMode('recipes');
+  document.body.classList.add('mode-detail');
+  renderAll();
+}
+
+/* ================= 编辑 ================= */
+let editingId=null;
+let blockedCats={};
+function openEdit(id){
+  editingId=id;
+  const r=id?db.recipes.find(x=>x.id===id):null;
+  $('editTitle').textContent=r?'编辑菜谱':'新建菜谱';
+  $('eName').value=r?r.name:'';
+  $('eBase').value=String(r?r.basePortions:2);
+  $('eCat').value=r?r.cat:'家常';
+  $('eTip').value=r?r.tip:'';
+  $('eBlogger').value=r?r.blogger:'';
+  $('eSrc').value=r?r.src:'';
+  const ings=r&&r.ings.length?r.ings:[{name:'',qty:'',unit:'',note:''}];
+  const steps=r&&r.steps.length?r.steps:[{text:'',mins:0}];
+  $('eIngs').innerHTML=''; ings.forEach(g=>addIngRow(g));
+  $('eSteps').innerHTML=''; steps.forEach(s=>addStepRow(s));
+  $('editModal').classList.add('show');
+}
+function addIngRow(g){
+  g=g||{name:'',qty:'',unit:'',note:''};
+  const d=document.createElement('div');
+  d.className='grid3';
+  d.innerHTML=`<input class="field ig-n" placeholder="食材名，如 鸡腿" value="${esc(g.name)}">
+    <input class="field ig-q" placeholder="数量" inputmode="decimal" value="${g.qty==null?'':esc(g.qty)}">
+    <div class="rowline" style="margin:0"><input class="field ig-u" placeholder="单位" style="flex:1" value="${esc(g.unit||'')}"><button class="del" onclick="this.closest('.grid3').remove()">✕</button></div>`;
+  $('eIngs').appendChild(d);
+}
+function addStepRow(s){
+  s=s||{text:'',mins:0};
+  const d=document.createElement('div');
+  d.className='rowline';
+  d.innerHTML=`<textarea class="field st-t" style="min-height:52px" placeholder="一步一句话，写“炖 20 分钟”会自动识别计时">${esc(s.text||'')}</textarea>
+    <button class="del" onclick="this.closest('.rowline').remove()">✕</button>`;
+  $('eSteps').appendChild(d);
+}
+function saveEdit(){
+  const name=$('eName').value.trim();
+  if(!name)return toast('先写个菜名');
+  const base=parseInt($('eBase').value,10)||2;
+  const ings=[];
+  $('eIngs').querySelectorAll('.grid3').forEach(row=>{
+    const n=row.querySelector('.ig-n').value.trim();
+    if(!n)return;
+    const q=row.querySelector('.ig-q').value.trim();
+    const u=row.querySelector('.ig-u').value.trim();
+    ings.push({name:n,qty:q===''?null:(isNaN(parseFloat(q))?null:parseFloat(q)),unit:u,note:q&&isNaN(parseFloat(q))?q:''});
+  });
+  const steps=[];
+  $('eSteps').querySelectorAll('.st-t').forEach(t=>{
+    const v=t.value.trim(); if(!v)return;
+    steps.push({text:v,mins:parseMins(v)});
+  });
+  const payload={
+    name, basePortions:base, cat:$('eCat').value.trim()||'家常',
+    ings, steps:steps.length?steps:[{text:'',mins:0}],
+    tip:$('eTip').value.trim(), blogger:$('eBlogger').value.trim(), src:$('eSrc').value.trim()
+  };
+  if(editingId){
+    const r=db.recipes.find(x=>x.id===editingId);
+    if(r)Object.assign(r,payload);
+    toast('已保存');
+  }else{
+    const nr=Object.assign({id:uid(),viewPortions:3,stars:0,cooked:0,createdAt:Date.now(),hasVideo:false,videoSize:0},payload);
+    db.recipes.unshift(nr);
+    db.cur=nr.id;
+    toast('新建好了');
+  }
+  saveDB(); closeModal('editModal');
+  if(db.mode!=='recipes')setMode('recipes');
+  document.body.classList.add('mode-detail');
+  renderAll();
+}
+
+/* ================= IndexedDB 存视频 ================= */
+const IDB_NAME='jintianchisha-media', IDB_STORE='videos';
+function idbOpen(){
+  return new Promise((res,rej)=>{
+    const req=indexedDB.open(IDB_NAME,1);
+    req.onupgradeneeded=()=>{ const d=req.result; if(!d.objectStoreNames.contains(IDB_STORE))d.createObjectStore(IDB_STORE); };
+    req.onsuccess=()=>res(req.result);
+    req.onerror=()=>rej(req.error);
+  });
+}
+async function idbPut(key,blob){
+  const d=await idbOpen();
+  return new Promise((res,rej)=>{
+    const tx=d.transaction(IDB_STORE,'readwrite');
+    tx.objectStore(IDB_STORE).put(blob,key);
+    tx.oncomplete=()=>{d.close();res()};
+    tx.onerror=()=>{d.close();rej(tx.error)};
+  });
+}
+async function idbGet(key){
+  const d=await idbOpen();
+  return new Promise((res,rej)=>{
+    const tx=d.transaction(IDB_STORE,'readonly');
+    const rq=tx.objectStore(IDB_STORE).get(key);
+    rq.onsuccess=()=>{d.close();res(rq.result||null)};
+    rq.onerror=()=>{d.close();rej(rq.error)};
+  });
+}
+async function idbDel(key){
+  const d=await idbOpen();
+  return new Promise((res,rej)=>{
+    const tx=d.transaction(IDB_STORE,'readwrite');
+    tx.objectStore(IDB_STORE).delete(key);
+    tx.oncomplete=()=>{d.close();res()};
+    tx.onerror=()=>{d.close();rej(tx.error)};
+  });
+}
+
+/* ================= 渲染总入口 ================= */
+function renderAll(){
+  renderChips(); renderList(); renderMain();
+}
+
+/* ================= 初始化 ================= */
+function seedIfEmpty(){
+  if(db.recipes.length)return;
+  const sample=`菜名：番茄炒蛋
+份量：2 人份
+食材：
+- 番茄 2 个
+- 鸡蛋 3 个
+- 白糖 1 勺
+- 盐 少许
+做法：
+1. 鸡蛋打散加一点盐，热油炒到刚凝固就盛出
+2. 番茄切块下锅，中火炒出汁，加白糖
+3. 倒回鸡蛋翻炒 1 分钟出锅
+小贴士：鸡蛋先炒后回锅，嫩
+博主：示例菜谱
+来源：`;
+
+  const sample2=`菜名：可乐鸡翅
+份量：2 人份
+食材：
+- 鸡翅中 8 个
+- 可乐 1 罐
+- 生抽 2 勺
+- 姜 3 片
+做法：
+1. 鸡翅两面划刀，冷水下锅焯 3 分钟
+2. 少油煎至两面金黄
+3. 倒入可乐和生抽，没过鸡翅，小火焖 15 分钟
+4. 大火收汁，撒白芝麻
+小贴士：收汁要盯着，别糊锅
+博主：示例菜谱
+来源：`;
+  parseBlocks(sample+'\n---\n'+sample2).forEach((r,i)=>{
+    r.viewPortions=3;
+    r.cat=i===0?'快手':'家常';
+    r.cooked=i===0?3:1;
+    r.stars=i===0?5:4;
+    db.recipes.push(r);
+  });
+  db.cur=db.recipes[0].id;
+  saveDB();
+}
+seedIfEmpty();
+setMode(db.mode||'recipes');
+$('searchInput').value=db.q||'';
+renderAll();
+
+/* Service Worker：离线 + 新版提示 */
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('./sw.js').then(reg=>{
+      reg.addEventListener('updatefound',()=>{
+        const w=reg.installing; if(!w)return;
+        w.addEventListener('statechange',()=>{
+          if(w.state==='installed'&&navigator.serviceWorker.controller)
+            $('updateBar').classList.add('show');
+        });
+      });
+    }).catch(()=>{});
+  });
+  let reloaded=false;
+  navigator.serviceWorker&&navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(reloaded)return; reloaded=true; setTimeout(()=>location.reload(),300);
+  });
+}
+
+/* 键盘快捷键（方便 iPad 接键盘时用） */
+document.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key==='f'){e.preventDefault();$('searchInput').focus();}
+});
+</script>
+</body>
+</html>
