@@ -1,0 +1,19 @@
+{
+  "id": "/jintianchisha/",
+  "name": "今天吃啥",
+  "short_name": "今天吃啥",
+  "description": "本地保存的菜谱本",
+  "lang": "zh-CN",
+  "start_url": "/jintianchisha/",
+  "scope": "/jintianchisha/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fdf8f5",
+  "theme_color": "#e2503a",
+  "icons": [
+    {"src": "assets/appicon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "assets/appicon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "assets/appicon-1024.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any"},
+    {"src": "assets/appicon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
