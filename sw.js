@@ -1,7 +1,7 @@
-const CACHE = 'jintianchisha-v1';
+const CACHE = 'jintianchisha-v2';
 const CORE = [
   './', './manifest.webmanifest',
-  './assets/icon-192.png', './assets/icon-512.png', './assets/apple-touch-icon.png'
+  './assets/icon-192.png', './assets/icon-512.png', './assets/touch-180.png', './assets/touch-167.png', './assets/touch-152.png'
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -19,8 +19,10 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin) return;
   e.respondWith(
     fetch(req).then(res => {
-      const copy = res.clone();
-      caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
+      if (res && res.ok) {
+        const copy = res.clone();
+        caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
+      }
       return res;
     }).catch(() => caches.match(req).then(hit => hit || (req.mode === 'navigate' ? caches.match('./') : Response.error())))
   );
