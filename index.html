@@ -1189,7 +1189,7 @@ function seedIfEmpty(){
   saveDB();
 }
 seedIfEmpty();
-setMode(db.mode||'recipes');
+setMode('recipes');
 $('searchInput').value=db.q||'';
 renderAll();
 
