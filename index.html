@@ -239,7 +239,6 @@ video{width:100%;border-radius:14px;background:#000}
   <!-- 左侧竖排导航（横屏） -->
   <nav class="rail">
     <button data-rail="recipes" class="on" onclick="setMode('recipes')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"/><path d="M8 8.5h6M8 12h5"/></svg></i>菜谱</button>
-    <button data-rail="shop" onclick="setMode('shop')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h2l2.2 10.2a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.6L20 8H6"/><circle cx="10" cy="20" r="1.3"/><circle cx="17.5" cy="20" r="1.3"/></svg></i>采购</button>
     <button data-rail="settings" onclick="setMode('settings')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h9M17 17h3"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="17" r="2"/></svg></i>设置</button>
   </nav>
 
@@ -258,7 +257,6 @@ video{width:100%;border-radius:14px;background:#000}
 
 <nav class="bottomnav">
   <button data-bn="recipes" class="on" onclick="setMode('recipes');closeDetailOnPhone()"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"/><path d="M8 8.5h6M8 12h5"/></svg></i>菜谱</button>
-  <button data-bn="shop" onclick="setMode('shop')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h2l2.2 10.2a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.6L20 8H6"/><circle cx="10" cy="20" r="1.3"/><circle cx="17.5" cy="20" r="1.3"/></svg></i>采购</button>
   <button data-bn="settings" onclick="setMode('settings')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h9M17 17h3"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="17" r="2"/></svg></i>设置</button>
 </nav>
 
@@ -570,13 +568,11 @@ function renderList(){
     el.innerHTML=`<div class="empty" style="padding:40px 16px"><span class="big">🍳</span>还没有菜谱<br><span style="font-size:12.5px">点右上「粘贴导入」，或「＋新建」</span></div>`;
     return;
   }
-  const shopMode=db.mode==='shop';
   el.innerHTML=list.map(r=>{
-    const on=(db.mode==='recipes')?r.id===db.cur:(db.sel||[]).includes(r.id);
-    return `<div class="item ${on?'on':''}" onclick="${shopMode?`toggleSel('${r.id}')`:`selectRecipe('${r.id}')`}">
+    const on=r.id===db.cur;
+    return `<div class="item ${on?'on':''}" onclick="selectRecipe('${r.id}')">
       <div class="em">${r.hasVideo?'🎬':'🍲'}</div>
       <div class="tx"><b>${esc(r.name)}</b><span>${r.ings.length} 样食材 · ${r.steps.filter(s=>s.text&&s.text.indexOf('还没写')<0).length} 步${r.cooked?` · 做过 ${r.cooked} 次`:''}</span></div>
-      ${shopMode?`<div class="ck ${on?'on':''}">${on?'✓':''}</div>`:''}
     </div>`;
   }).join('');
 }
@@ -593,7 +589,6 @@ function getCur(){return db.recipes.find(r=>r.id===db.cur)||null}
 
 function renderMain(){
   const m=db.mode;
-  if(m==='shop'){ renderShop(); return; }
   if(m==='settings'){ renderSettings(); return; }
   renderDetail();
 }
@@ -773,99 +768,6 @@ function stopFt(){
   ft.id=null;$('floatTimer').classList.remove('show');
 }
 
-/* ================= 采购 ================= */
-function toggleSel(id){
-  db.sel=db.sel||[];
-  const i=db.sel.indexOf(id);
-  if(i>=0)db.sel.splice(i,1);else db.sel.push(id);
-  saveDB(); renderList(); renderShop();
-}
-
-function renderShop(){
-  (db.sel||[]).forEach(id=>{});
-  const picked=db.recipes.filter(r=>(db.sel||[]).includes(r.id));
-  const el=$('paneMain');
-  if(!picked.length){
-    el.innerHTML=`<div class="detail"><h1 style="font-size:22px;margin:0 0 6px">🛒 采购清单</h1>
-      <p class="shop-hint">在左边勾选要做几道菜，食材会自动汇总、去重、按类别分好。</p>
-      <div class="empty"><span class="big">🧺</span>还没选菜<br><span style="font-size:12.5px">左边勾一下，这里马上算好</span></div></div>`;
-    return;
-  }
-  const groups={};
-  picked.forEach(r=>{
-    const scale=(r.viewPortions||3)/(r.basePortions||2);
-    const t=(db.ticked||{})[r.id]||{};
-    const hasPick=Object.keys(t).some(k=>t[k]);
-    r.ings.forEach((g,gi)=>{
-      if(hasPick&&!t[gi])return;
-      const cat=guessCat(g.name);
-      const key=cat+'|'+g.name+'|'+(g.unit||'');
-      if(!groups[key])groups[key]={cat,name:g.name,unit:g.unit||'',qty:0,note:g.note||'',hasQty:false};
-      const it=groups[key];
-      if(g.qty!=null&&!isNaN(g.qty)){ it.qty+=Number(g.qty)*scale; it.hasQty=true; }
-      else if(g.note&&!it.note) it.note=g.note;
-    });
-  });
-  const order=['蔬菜','肉类','水产','蛋奶','主食','调料','其他'];
-  const byCat={};
-  Object.values(groups).forEach(it=>{ (byCat[it.cat]=byCat[it.cat]||[]).push(it); });
-
-  let html=`<div class="detail"><div style="display:flex;align-items:center;gap:12px;margin-bottom:4px">
-    <h1 style="font-size:22px;margin:0;flex:1">🛒 采购清单</h1>
-    <button class="btn ghost" onclick="copyShop()">复制清单</button>
-    <button class="btn ghost" onclick="clearSel()">清空</button>
-  </div>
-  <p class="shop-hint">这 ${picked.length} 道菜：${picked.map(r=>esc(r.name)).join('、')}</p>
-  <p class="shop-total">共 ${Object.keys(groups).length} 样食材</p>`;
-
-  order.forEach(cat=>{
-    const arr=byCat[cat]; if(!arr)return;
-    html+=`<div class="shop-group"><h3>${cat}</h3>`;
-    arr.forEach(it=>{
-      const q=it.hasQty?fmtNum(it.qty)+it.unit:(it.note||'适量');
-      const k='s_'+it.cat+'_'+it.name;
-      html+=`<div class="shop-item" onclick="tickShop(this)" data-k="${esc(k)}">
-        <div class="ck ${shopTicked[k]?'on':''}" style="width:20px;height:20px;border-radius:6px;border:2px solid var(--line);display:grid;place-items:center;font-size:11px;color:#fff;${shopTicked[k]?'background:var(--green);border-color:var(--green)':''}">✓</div>
-        <div class="nm">${esc(it.name)}</div><div class="qt">${esc(q)}</div></div>`;
-    });
-    html+='</div>';
-  });
-  html+='</div>';
-  el.innerHTML=html;
-  el.querySelector('.detail').addEventListener('click',()=>{});
-  el.querySelectorAll('.shop-item').forEach(n=>n.classList.toggle('done',!!shopTicked[n.dataset.k]));
-}
-let shopTicked={};
-function tickShop(el){
-  const k=el.dataset.k; shopTicked[k]=!shopTicked[k];
-  el.classList.toggle('done',!!shopTicked[k]);
-  const ck=el.querySelector('.ck');
-  if(ck){ck.style.background=shopTicked[k]?'var(--green)':'';ck.style.borderColor=shopTicked[k]?'var(--green)':'';}
-}
-function clearSel(){db.sel=[];saveDB();shopTicked={};renderList();renderShop();}
-function copyShop(){
-  const clamped=db.recipes.filter(r=>(db.sel||[]).includes(r.id));
-  if(!clamped.length)return;
-  const lines=['【采购清单】'];
-  clamped.forEach(r=>lines.push('· '+r.name));
-  lines.push('');
-  document.querySelectorAll('.shop-group').forEach(g=>{
-    lines.push(g.querySelector('h3').textContent);
-    g.querySelectorAll('.shop-item').forEach(i=>{
-      const nm=i.querySelector('.nm').textContent, qt=i.querySelector('.qt').textContent;
-      lines.push('  ☐ '+nm+'  '+qt);
-    });
-  });
-  const txt=lines.join('\n');
-  if(navigator.clipboard&&navigator.clipboard.writeText)
-    navigator.clipboard.writeText(txt).then(()=>toast('清单已复制，可发到微信')).catch(()=>fallbackCopy(txt));
-  else fallbackCopy(txt);
-}
-function fallbackCopy(t){
-  const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();
-  try{document.execCommand('copy');toast('清单已复制')}catch(e){toast('复制失败，请手动选择')}
-  ta.remove();
-}
 
 /* ================= 设置 ================= */
 async function renderSettings(){
