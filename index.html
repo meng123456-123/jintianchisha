@@ -106,10 +106,6 @@ input,textarea{outline:none}
 .ing:last-child{border-bottom:0}
 .ing .nm{flex:1;min-width:0}
 .ing .qt{font-weight:700;color:var(--red);white-space:nowrap;font-variant-numeric:tabular-nums}
-.ing .tick{width:19px;height:19px;border-radius:6px;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:11px;color:transparent}
-.ing.done{opacity:.45}
-.ing.done .nm{text-decoration:line-through}
-.ing.done .tick{background:var(--green);border-color:var(--green);color:#fff}
 
 .step{display:flex;gap:10px;padding:11px 0;border-bottom:1px dashed var(--line)}
 .step:last-child{border-bottom:0}
@@ -601,10 +597,8 @@ function renderDetail(){
     return;
   }
   const scale=(r.viewPortions||3)/(r.basePortions||2);
-  const ings=r.ings.length?r.ings.map((g,i)=>{
-    const cat=guessCat(g.name);
-    return `<div class="ing" onclick="tickIng('${r.id}','${i}')" data-k="${r.id}_${i}">
-      <div class="tick">✓</div>
+  const ings=r.ings.length?r.ings.map(g=>{
+    return `<div class="ing">
       <div class="nm">${esc(g.name)}</div>
       <div class="qt">${esc(ingQty(g,scale))}</div>
     </div>`;
@@ -655,23 +649,6 @@ function renderDetail(){
       ${(!r.blogger&&!r.src)?'还没记来源，点「编辑」可以补上博主和原链接':''}
     </div>
   </div>`;
-  // 恢复勾选状态（勾选记在 db 里，刷新也还在）
-  document.querySelectorAll('.ing').forEach(el=>{
-    const k=el.dataset.k; if(ingTicked(k))el.classList.add('done');
-  });
-}
-
-function ingTicked(k){
-  const p=String(k).split('_'), id=p[0], i=p[1];
-  return !!(((db.ticked||{})[id]||{})[i]);
-}
-function tickIng(id,i){
-  if(!db.ticked)db.ticked={};
-  if(!db.ticked[id])db.ticked[id]={};
-  db.ticked[id][i]=!db.ticked[id][i];
-  saveDB();
-  const el=document.querySelector(`.ing[data-k="${id}_${i}"]`);
-  if(el)el.classList.toggle('done',!!db.ticked[id][i]);
 }
 
 function setPortion(id,n){
