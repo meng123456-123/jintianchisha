@@ -215,6 +215,8 @@ video{width:100%;border-radius:14px;background:#000}
   body:not(.mode-detail) .pane-main{display:none}
   body.mode-settings .pane-list{display:none}
   body.mode-settings .pane-main{display:flex}
+  body.mode-shop .pane-list{display:none}
+  body.mode-shop .pane-main{display:flex}
   .bottomnav{display:flex;position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:50}
   .bottomnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--sub);padding:4px 0}
   .bottomnav button i{font-style:normal;font-size:20px}
@@ -542,6 +544,7 @@ function setMode(m){
   document.querySelectorAll('[data-rail]').forEach(b=>b.classList.toggle('on',b.dataset.rail===m));
   document.querySelectorAll('[data-bn]').forEach(b=>b.classList.toggle('on',b.dataset.bn===m));
   document.body.classList.toggle('mode-settings',m==='settings');
+  document.body.classList.toggle('mode-shop',m==='shop');
   if(m!=='recipes')document.body.classList.remove('mode-detail');
   renderAll();
 }
@@ -629,6 +632,7 @@ function renderDetail(){
           <div class="seg">${[1,2,3].map(n=>`<button class="${(r.viewPortions||3)===n?'on':''}" onclick="setPortion('${r.id}',${n})">${n} 人份</button>`).join('')}</div>
           <span class="stars">${[1,2,3,4,5].map(n=>`<i class="${(r.stars||0)>=n?'on':''}" onclick="setStars('${r.id}',${n})">★</i>`).join('')}</span>
           ${r.cat?`<span>· ${esc(r.cat)}</span>`:''}
+          ${r.src?`<a href="${esc(r.src)}" target="_blank" rel="noopener" style="font-size:12.5px;font-weight:700;color:var(--red);text-decoration:none">▶ 看原视频</a>`:''}
         </div>
       </div>
       <button class="btn ghost" onclick="openEdit('${r.id}')">编辑</button>
@@ -647,6 +651,9 @@ function renderDetail(){
       </div>
     </div>
 
+    <div style="margin:14px 0 0;display:flex">
+      <button class="btn primary" onclick="addToShop('${r.id}')" style="flex:1;padding:13px;font-size:14px">🛒 加入采购清单</button>
+    </div>
     <div class="vids">
       ${r.src?`<button class="vbtn primary" onclick="openOnline('${r.id}')">▶ 在线原视频 <span class="sub">抖音</span></button>`:''}
       ${r.hasVideo
@@ -660,17 +667,28 @@ function renderDetail(){
       ${(!r.blogger&&!r.src)?'还没记来源，点「编辑」可以补上博主和原链接':''}
     </div>
   </div>`;
-  // 恢复勾选状态
+  // 恢复勾选状态（勾选记在 db 里，刷新也还在）
   document.querySelectorAll('.ing').forEach(el=>{
-    const k=el.dataset.k; if(ticked[k])el.classList.add('done');
+    const k=el.dataset.k; if(ingTicked(k))el.classList.add('done');
   });
 }
 
-let ticked={};
+function ingTicked(k){
+  const p=String(k).split('_'), id=p[0], i=p[1];
+  return !!(((db.ticked||{})[id]||{})[i]);
+}
 function tickIng(id,i){
-  const k=id+'_'+i; ticked[k]=!ticked[k];
-  const el=document.querySelector(`.ing[data-k="${k}"]`);
-  if(el)el.classList.toggle('done',!!ticked[k]);
+  if(!db.ticked)db.ticked={};
+  if(!db.ticked[id])db.ticked[id]={};
+  db.ticked[id][i]=!db.ticked[id][i];
+  saveDB();
+  const el=document.querySelector(`.ing[data-k="${id}_${i}"]`);
+  if(el)el.classList.toggle('done',!!db.ticked[id][i]);
+}
+function addToShop(id){
+  if(!db.sel)db.sel=[];
+  if(db.sel.indexOf(id)<0)db.sel.push(id);
+  saveDB(); setMode('shop'); toast('已加入采购清单，只带勾好的食材');
 }
 
 function setPortion(id,n){
@@ -788,7 +806,10 @@ function renderShop(){
   const groups={};
   picked.forEach(r=>{
     const scale=(r.viewPortions||3)/(r.basePortions||2);
-    r.ings.forEach(g=>{
+    const t=(db.ticked||{})[r.id]||{};
+    const hasPick=Object.keys(t).some(k=>t[k]);
+    r.ings.forEach((g,gi)=>{
+      if(hasPick&&!t[gi])return;
       const cat=guessCat(g.name);
       const key=cat+'|'+g.name+'|'+(g.unit||'');
       if(!groups[key])groups[key]={cat,name:g.name,unit:g.unit||'',qty:0,note:g.note||'',hasQty:false};
