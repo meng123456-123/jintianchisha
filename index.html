@@ -85,6 +85,12 @@ input,textarea{outline:none}
 .item .tx span{font-size:11.5px;color:var(--sub)}
 .item .ck{width:22px;height:22px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;color:#fff;flex:none}
 .item .ck.on{background:var(--green);border-color:var(--green)}
+/* 左滑删除 */
+.itemwrap{position:relative;margin:0 0 4px;border-radius:14px;overflow:hidden;touch-action:pan-y}
+.itemwrap .item{margin:0;position:relative;z-index:2;background:var(--bg);border-radius:14px}
+.itemwrap .item.on{background:var(--card)}
+.itemact{position:absolute;top:6px;bottom:6px;right:6px;width:70px;display:grid;place-items:center;background:#e34a4a;color:#fff;font-size:13px;font-weight:800;letter-spacing:1px;z-index:3;border-radius:12px;user-select:none;opacity:0;visibility:hidden;pointer-events:none;transform:translateX(14px) scale(.92);transition:opacity .18s,transform .22s cubic-bezier(.22,.8,.3,1)}
+.itemwrap.open .itemact{opacity:1;visibility:visible;pointer-events:auto;transform:none}
 
 /* 详情 */
 .detail{padding:18px 22px 24px;flex:1;display:flex;flex-direction:column;min-height:0}
@@ -310,6 +316,18 @@ video{width:100%;border-radius:14px;background:#000}
 </div>
 
 <!-- 视频播放弹层 -->
+<div class="modal" id="trashModal">
+  <div class="sheet">
+    <h2>🗑 回收站</h2>
+    <p class="hint">删掉的菜谱先放这里，30 天后自动清空，期间随时能恢复。</p>
+    <div id="trashList" style="max-height:46vh;overflow-y:auto"></div>
+    <div class="actions">
+      <button class="btn ghost" onclick="closeModal('trashModal')">关闭</button>
+      <button class="btn danger" id="trashEmpty" onclick="emptyTrash()">清空回收站</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="videoModal">
   <div class="sheet" style="max-width:900px">
     <h2 id="videoTitle">视频</h2>
@@ -566,9 +584,12 @@ function renderList(){
   }
   el.innerHTML=list.map(r=>{
     const on=r.id===db.cur;
-    return `<div class="item ${on?'on':''}" onclick="selectRecipe('${r.id}')">
-      <div class="em">${r.hasVideo?'🎬':'🍲'}</div>
-      <div class="tx"><b>${esc(r.name)}</b><span>${r.ings.length} 样食材 · ${r.steps.filter(s=>s.text&&s.text.indexOf('还没写')<0).length} 步${r.cooked?` · 做过 ${r.cooked} 次`:''}</span></div>
+    return `<div class="itemwrap">
+      <div class="itemact" onclick="event.stopPropagation();delRecipe('${r.id}')">删除</div>
+      <div class="item ${on?'on':''}" onclick="selectRecipe('${r.id}')">
+        <div class="em">${r.hasVideo?'🎬':'🍲'}</div>
+        <div class="tx"><b>${esc(r.name)}</b><span>${r.ings.length} 样食材 · ${r.steps.filter(s=>s.text&&s.text.indexOf('还没写')<0).length} 步${r.cooked?` · 做过 ${r.cooked} 次`:''}</span></div>
+      </div>
     </div>`;
   }).join('');
 }
@@ -746,6 +767,108 @@ function stopFt(){
 }
 
 
+
+/* ================= 删除与回收站 ================= */
+const TRASH_DAYS=30;
+function purgeTrash(){
+  if(!Array.isArray(db.trash))db.trash=[];
+  const cut=Date.now()-TRASH_DAYS*86400000;
+  db.trash=db.trash.filter(x=>x&&x.deletedAt>cut&&x.recipe);
+}
+function delRecipe(id){
+  const i=db.recipes.findIndex(r=>r.id===id); if(i<0)return;
+  const r=db.recipes[i];
+  db.recipes.splice(i,1);
+  if(db.cur===id)db.cur=db.recipes[0]?db.recipes[0].id:null;
+  if(!Array.isArray(db.trash))db.trash=[];
+  db.trash.unshift({recipe:r,deletedAt:Date.now()});
+  purgeTrash(); saveDB();
+  document.body.classList.remove('mode-detail');
+  renderAll(); toast('已放进回收站，30 天内都能恢复');
+}
+function openTrash(){
+  purgeTrash(); saveDB();
+  const arr=db.trash||[], box=$('trashList');
+  if(!arr.length){
+    box.innerHTML='<div style="padding:26px 10px;text-align:center;color:var(--sub);font-size:13px;line-height:1.9">回收站是空的<br>左滑菜谱点「删除」，会先放到这里</div>';
+  }else{
+    box.innerHTML=arr.map(x=>{
+      const r=x.recipe, d=new Date(x.deletedAt);
+      const left=Math.max(0,TRASH_DAYS-Math.floor((Date.now()-x.deletedAt)/86400000));
+      return `<div class="set-row">
+        <div class="k"><b>${esc(r.name)}</b><span>${d.getMonth()+1} 月 ${d.getDate()} 日删除 · 还剩 ${left} 天 · ${r.ings.length} 样食材</span></div>
+        <button class="btn ghost" onclick="restoreRecipe('${r.id}')">恢复</button>
+        <button class="btn danger" onclick="purgeOne('${r.id}')">彻底删</button>
+      </div>`;
+    }).join('');
+  }
+  $('trashEmpty').style.display=arr.length?'':'none';
+  $('trashModal').classList.add('show');
+}
+function restoreRecipe(id){
+  purgeTrash();
+  const i=(db.trash||[]).findIndex(x=>x.recipe&&x.recipe.id===id);
+  if(i<0){openTrash();return;}
+  const r=db.trash[i].recipe;
+  db.trash.splice(i,1);
+  db.recipes.unshift(r);
+  saveDB(); renderAll(); toast('已经恢复回来了'); openTrash();
+}
+function purgeOne(id){
+  db.trash=(db.trash||[]).filter(x=>!(x.recipe&&x.recipe.id===id));
+  saveDB(); openTrash();
+}
+function emptyTrash(){
+  db.trash=[]; saveDB(); openTrash(); toast('回收站清空了');
+}
+
+/* ===== 左滑删除 ===== */
+let swp={el:null,startX:0,startY:0,dx:0,axis:null,base:0};
+let swpBlock=0;
+const SW_TH=-30;
+function rowWrap(el){return el&&el.parentElement&&el.parentElement.classList.contains('itemwrap')?el.parentElement:null}
+function initSwipe(){
+  const list=$('listBody');
+  list.addEventListener('pointerdown',e=>{
+    if(e.target.closest('.itemact'))return;
+    const it=e.target.closest('.item'); if(!it)return;
+    swp.el=it;swp.startX=e.clientX;swp.startY=e.clientY;swp.dx=0;swp.axis=null;
+    swp.base=it.dataset.open==='1'?-1:0;
+    try{it.setPointerCapture(e.pointerId)}catch(_){}
+  });
+  list.addEventListener('pointermove',e=>{
+    if(!swp.el)return;
+    const dx=e.clientX-swp.startX, dy=e.clientY-swp.startY;
+    if(!swp.axis){
+      if(Math.abs(dx)<7&&Math.abs(dy)<7)return;
+      swp.axis=Math.abs(dx)>Math.abs(dy)?'x':'y';
+      if(swp.axis==='y'){swp.el=null;return;}
+    }
+    swp.dx=dx;
+    const w=rowWrap(swp.el);
+    if(w)w.classList.toggle('open',(swp.base+dx)<SW_TH);
+  });
+  const end=()=>{
+    if(!swp.el)return;
+    const it=swp.el;swp.el=null;
+    if(Math.abs(swp.dx)>7)swpBlock=Date.now();
+    const open=(swp.base+swp.dx)<SW_TH;
+    const w=rowWrap(it);
+    it.dataset.open=open?'1':'';
+    if(w)w.classList.toggle('open',open);
+    if(open){
+      list.querySelectorAll('.itemwrap.open').forEach(x=>{
+        if(x!==w){x.classList.remove('open');const t=x.querySelector('.item');if(t)t.dataset.open='';}
+      });
+    }
+  };
+  list.addEventListener('pointerup',end);
+  list.addEventListener('pointercancel',end);
+  list.addEventListener('click',e=>{
+    if(Date.now()-swpBlock<350){e.stopPropagation();e.preventDefault();}
+  },true);
+}
+
 /* ================= 设置 ================= */
 async function renderSettings(){
   const el=$('paneMain');
@@ -778,6 +901,9 @@ async function renderSettings(){
     <div class="set-row"><div class="k"><b>存储占用</b><span>已用 ${usage} / 可用约 ${quota}</span></div></div>
 
     <div class="set-row"><div class="k"><b>菜谱数量</b><span>${db.recipes.length} 道</span></div></div>
+
+    <div class="set-row"><div class="k"><b>回收站</b><span>${(db.trash||[]).length?(db.trash.length+' 道菜，30 天后自动清空'):'空着'}</span></div>
+      <button class="btn ghost" onclick="openTrash()">打开</button></div>
 
     <div class="set-row"><div class="k"><b>刷新页面</b><span>功能有更新时，点一下就到最新页面</span></div>
       <button class="btn ghost" onclick="refreshApp()">刷新</button></div>
@@ -1133,6 +1259,8 @@ function seedIfEmpty(){
 }
 seedIfEmpty();
 applySeeds();
+purgeTrash();
+initSwipe();
 setMode('recipes');
 $('searchInput').value=db.q||'';
 renderAll();
