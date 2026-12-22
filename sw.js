@@ -1,4 +1,4 @@
-const CACHE = 'jintianchisha-v11';
+const CACHE = 'jintianchisha-v12';
 const CORE = [
   './', './manifest.webmanifest',
   './assets/icon-192.png', './assets/icon-512.png', './assets/touch-180.png', './assets/touch-167.png', './assets/touch-152.png'
