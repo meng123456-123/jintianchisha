@@ -877,16 +877,14 @@ function doUpdate(){
   }).catch(()=>reload(1500));
 }
 function refreshApp(){
-  toast('正在刷新…',null,1600);
-  sessionStorage.removeItem('chisha-updated');
+  toast('正在刷新…',null,1800);
+  try{ sessionStorage.setItem('refreshing','1'); }catch(e){}
   try{
     navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(reg=>{
-      if(!reg)return;
-      if(reg.waiting){try{reg.waiting.postMessage({type:'SKIP_WAITING'})}catch(e){}}
-      try{if(reg.update)reg.update().catch(()=>{});}catch(e){}
+      try{ if(reg&&reg.update) reg.update(); }catch(e){}
     }).catch(()=>{});
   }catch(e){}
-  setTimeout(()=>location.reload(),520);
+  setTimeout(()=>{ location.href=location.pathname+'?t='+Date.now(); },900);
 }
 function swVersion(){
   return new Promise(res=>{
@@ -924,6 +922,9 @@ async function checkUpdate(){
     }
   }catch(e){toast('检查失败，稍后再试',null,2600);}
 }
+// 刷新标记：加载完成后清掉，避免影响以后的自动重载
+setTimeout(()=>{try{sessionStorage.removeItem('refreshing')}catch(e){}},2000);
+
 if(sessionStorage.getItem('chisha-updated')){
   sessionStorage.removeItem('chisha-updated');
   setTimeout(()=>toast('已更新到最新版本'),700);
@@ -1198,7 +1199,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
   });
   let reloaded=false;
   navigator.serviceWorker&&navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(reloaded)return; reloaded=true; setTimeout(()=>location.reload(),300);
+    if(reloaded)return; if(sessionStorage.getItem('refreshing'))return; reloaded=true; setTimeout(()=>location.reload(),300);
   });
 }
 
