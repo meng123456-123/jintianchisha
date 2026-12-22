@@ -836,8 +836,8 @@ async function renderSettings(){
 
     <div class="set-row"><div class="k"><b>菜谱数量</b><span>${db.recipes.length} 道</span></div></div>
 
-    <div class="set-row"><div class="k"><b>检查更新</b><span>看看有没有新版；有的话会提示</span></div>
-      <button class="btn ghost" onclick="checkUpdate()">检查</button></div>
+    <div class="set-row"><div class="k"><b>刷新页面</b><span>功能有更新时，点一下就到最新页面</span></div>
+      <button class="btn ghost" onclick="refreshApp()">刷新</button></div>
 
     <div class="set-row"><div class="k"><b>关于</b><span>今天吃啥 · 本地菜谱本　v1.1<br>数据只在本机，不上传。iPad 横屏使用体验最佳。</span></div></div>
   </div>`;
@@ -875,6 +875,18 @@ function doUpdate(){
       else reload(1500);
     },600);
   }).catch(()=>reload(1500));
+}
+function refreshApp(){
+  toast('正在刷新…',null,1600);
+  sessionStorage.removeItem('chisha-updated');
+  try{
+    navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(reg=>{
+      if(!reg)return;
+      if(reg.waiting){try{reg.waiting.postMessage({type:'SKIP_WAITING'})}catch(e){}}
+      try{if(reg.update)reg.update().catch(()=>{});}catch(e){}
+    }).catch(()=>{});
+  }catch(e){}
+  setTimeout(()=>location.reload(),520);
 }
 function swVersion(){
   return new Promise(res=>{
