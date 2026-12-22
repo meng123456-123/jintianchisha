@@ -345,6 +345,61 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const DEF={recipes:[],sel:[],filter:'全部',q:'',mode:'recipes',cur:null};
 let db=loadDB();
 
+/* ===== 我提前写好的菜谱（首次打开自动加进来，删掉不会再回来） ===== */
+const SEED_RECIPES=[
+ {key:'cuipi-xiaochuan-1', r:{
+   name:'裹面脆皮小串', basePortions:3, viewPortions:3, cat:'家常',
+   ings:[
+     {name:'鸡胸肉',qty:300,unit:'克',note:'切小拇指宽'},
+     {name:'食用碱',qty:1,unit:'克',note:'鸡肉用'},
+     {name:'十三香',qty:1,unit:'克',note:''},
+     {name:'姜粉',qty:1,unit:'克',note:'或姜片2片'},
+     {name:'蒜粉',qty:2,unit:'克',note:'或3粒蒜切片'},
+     {name:'盐',qty:2,unit:'克',note:'鸡肉用'},
+     {name:'鸡精',qty:2,unit:'克',note:''},
+     {name:'清水',qty:50,unit:'克',note:''},
+     {name:'牛里脊',qty:200,unit:'克',note:''},
+     {name:'蛋清',qty:1,unit:'个',note:'牛肉用'},
+     {name:'食用碱',qty:1,unit:'克',note:'牛肉用'},
+     {name:'蚝油',qty:3,unit:'克',note:''},
+     {name:'白胡椒粉',qty:3,unit:'克',note:'牛肉用'},
+     {name:'盐',qty:2,unit:'克',note:'牛肉用，2-3克'},
+     {name:'羊腿肉',qty:200,unit:'克',note:''},
+     {name:'盐',qty:2,unit:'克',note:'羊肉用'},
+     {name:'白胡椒粉',qty:3,unit:'克',note:'羊肉用'},
+     {name:'洋葱',qty:50,unit:'克',note:''},
+     {name:'面粉',qty:250,unit:'克',note:'面糊'},
+     {name:'玉米淀粉',qty:175,unit:'克',note:'面糊'},
+     {name:'泡打粉',qty:10,unit:'克',note:'面糊'},
+     {name:'盐',qty:10,unit:'克',note:'面糊'},
+     {name:'油',qty:38,unit:'克',note:'面糊'},
+     {name:'水',qty:410,unit:'克',note:'面糊'}
+   ],
+   steps:[
+     {text:'鸡肉选鸡胸、牛肉选牛里脊、羊肉选羊腿，都切成小拇指一样宽窄的条，串成小串',mins:0},
+     {text:'三种肉分别腌：鸡肉用食用碱、十三香、姜粉、蒜粉、盐、鸡精加清水；牛肉用蛋清、食用碱、蚝油、白胡椒、盐；羊肉用食用碱、盐、白胡椒、洋葱',mins:0},
+     {text:'面糊：面粉250克＋玉米淀粉175克＋泡打粉10克＋盐10克＋油38克＋水410克，搅到无颗粒的酸奶状（比例别改，酥脆全靠它）',mins:0},
+     {text:'串放进面糊里蘸一下，整根裹匀',mins:0},
+     {text:'下锅时把串在油里转一圈，让多余面糊留在锅里，免得掉进油里结块',mins:0},
+     {text:'一根一根分开下锅，中到大火，炸到表面金黄、鼓起小泡就捞，约1-2分钟',mins:2},
+     {text:'出锅马上撒料最脆；要蘸卤就蘸完立刻吃，放一会会回软',mins:0}
+   ],
+   tip:'撒料比蘸卤更保脆；油温别低，低了会吸油发硬',
+   blogger:'多宝吃不胖', src:'https://v.douyin.com/xX_JKs8yV_E/'
+ }}
+];
+function applySeeds(){
+  if(!db.seeded) db.seeded=[];
+  let changed=false;
+  SEED_RECIPES.forEach(sd=>{
+    if(db.seeded.indexOf(sd.key)>=0) return;
+    db.recipes.unshift(Object.assign({id:uid(),basePortions:2,viewPortions:3,cat:'家常',ings:[],steps:[],tip:'',blogger:'',src:'',stars:0,cooked:0,createdAt:Date.now(),hasVideo:false,videoSize:0}, sd.r));
+    db.seeded.push(sd.key); changed=true;
+  });
+  if(changed) saveDB();
+}
+
+
 function loadDB(){
   try{
     const raw=JSON.parse(localStorage.getItem(KEY)||'{}');
@@ -1189,6 +1244,7 @@ function seedIfEmpty(){
   saveDB();
 }
 seedIfEmpty();
+applySeeds();
 setMode('recipes');
 $('searchInput').value=db.q||'';
 renderAll();
