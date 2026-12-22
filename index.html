@@ -628,11 +628,11 @@ function renderDetail(){
       <div class="box">
         <h2>食材 <em>${r.ings.length} 样</em></h2>
         ${ings}
-        ${r.tip?`<div class="tip" style="margin-top:auto"><b>💡 小贴士</b>${esc(r.tip)}</div>`:''}
       </div>
       <div class="box">
         <h2>做法 <em>${r.steps.length} 步</em></h2>
         ${steps}
+        ${r.tip?`<div class="tip" style="margin-top:14px"><b>💡 小贴士</b>${esc(r.tip)}</div>`:''}
       </div>
     </div>
 
