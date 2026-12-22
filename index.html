@@ -878,6 +878,7 @@ function doUpdate(){
 }
 function refreshApp(){
   toast('正在刷新…',null,1800);
+  try{ db.mode='recipes'; saveDB(); }catch(e){}
   try{ sessionStorage.setItem('refreshing','1'); }catch(e){}
   try{
     navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(reg=>{
