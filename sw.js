@@ -1,10 +1,10 @@
-const CACHE = 'jintianchisha-v5';
+const CACHE = 'jintianchisha-v6';
 const CORE = [
   './', './manifest.webmanifest',
   './assets/icon-192.png', './assets/icon-512.png', './assets/touch-180.png', './assets/touch-167.png', './assets/touch-152.png'
 ];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(
@@ -26,4 +26,13 @@ self.addEventListener('fetch', e => {
       return res;
     }).catch(() => caches.match(req).then(hit => hit || (req.mode === 'navigate' ? caches.match('./') : Response.error())))
   );
+});
+
+self.addEventListener('message', e => {
+  if(!e.data) return;
+  if(e.data.type === 'SKIP_WAITING') self.skipWaiting();
+  if(e.data.type === 'GET_VERSION'){
+    const port = (e.ports && e.ports[0]) || e.source;
+    if(port) port.postMessage({type:'VERSION', version: CACHE});
+  }
 });
