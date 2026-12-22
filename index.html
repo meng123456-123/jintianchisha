@@ -181,6 +181,13 @@ label.lb{display:block;font-size:12px;color:var(--sub);font-weight:700;margin:11
 .updatebar.show{display:flex}
 .updatebar button{background:var(--red);color:#fff;border-radius:9px;padding:7px 12px;font-weight:700;white-space:nowrap}
 .updatebar button:disabled{opacity:.6}
+.updmask{position:fixed;inset:0;z-index:96;background:rgba(18,28,23,.55);display:none;align-items:center;justify-content:center;padding:24px}
+.updmask.show{display:flex}
+.updbox{background:#fff;border-radius:20px;padding:26px 30px;text-align:center;box-shadow:0 22px 60px rgba(0,0,0,.28);min-width:210px}
+.updbox b{display:block;font-size:16px;margin:14px 0 6px;color:#1e2a24}
+.updbox span{font-size:12.5px;color:#77837c}
+.spin{width:34px;height:34px;margin:0 auto;border-radius:50%;border:3px solid #e6efea;border-top-color:#2f9e7e;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
 
 body.mode-settings .pane-list{display:none}
 .bottomnav{display:none}
@@ -325,6 +332,7 @@ video{width:100%;border-radius:14px;background:#000}
 </div>
 
 <div class="updatebar" id="updateBar"><span id="updTxt">发现新版本，更新后菜谱仍会保留。</span><button id="updBtn" onclick="doUpdate()">点这里更新</button></div>
+<div class="updmask" id="updMask"><div class="updbox"><div class="spin"></div><b>正在更新…</b><span>马上就好，菜谱不会丢</span></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -844,14 +852,15 @@ function doUpdate(){
   const btn=$('updBtn'), txt=$('updTxt');
   if(btn){btn.disabled=true;btn.textContent='更新中…';}
   if(txt)txt.textContent='正在更新，马上好…';
+  $('updMask').classList.add('show');
   sessionStorage.setItem('chisha-updated','1');
   const reload=(ms)=>setTimeout(()=>location.reload(),ms);
   if(!('serviceWorker' in navigator)){reload(900);return;}
   navigator.serviceWorker.getRegistration().then(reg=>{
     try{if(reg&&reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});}catch(e){}
     try{if(reg&&reg.update)reg.update().catch(()=>{});}catch(e){}
-    reload(1600);
-  }).catch(()=>reload(1600));
+    reload(2000);
+  }).catch(()=>reload(2000));
 }
 function checkUpdate(){
   if(!navigator.onLine){toast('现在没有网络，连上再试',null,2600);return;}
