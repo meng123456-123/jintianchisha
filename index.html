@@ -180,6 +180,7 @@ label.lb{display:block;font-size:12px;color:var(--sub);font-weight:700;margin:11
 .updatebar{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:65;max-width:560px;margin:auto;background:#2b2320;color:#fff;border-radius:14px;padding:11px 14px;display:none;align-items:center;justify-content:space-between;gap:12px;font-size:13.5px}
 .updatebar.show{display:flex}
 .updatebar button{background:var(--red);color:#fff;border-radius:9px;padding:7px 12px;font-weight:700;white-space:nowrap}
+.updatebar button:disabled{opacity:.6}
 
 body.mode-settings .pane-list{display:none}
 .bottomnav{display:none}
@@ -323,7 +324,7 @@ video{width:100%;border-radius:14px;background:#000}
   <button onclick="stopFt()">关闭</button>
 </div>
 
-<div class="updatebar" id="updateBar"><span>发现新版本，更新后菜谱仍会保留。</span><button onclick="location.reload()">点这里更新</button></div>
+<div class="updatebar" id="updateBar"><span id="updTxt">发现新版本，更新后菜谱仍会保留。</span><button id="updBtn" onclick="doUpdate()">点这里更新</button></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -827,13 +828,48 @@ async function renderSettings(){
 
     <div class="set-row"><div class="k"><b>菜谱数量</b><span>${db.recipes.length} 道</span></div></div>
 
-    <div class="set-row"><div class="k"><b>关于</b><span>今天吃啥 · 本地菜谱本　v1.0<br>数据只在本机，不上传。iPad 横屏使用体验最佳。</span></div></div>
+    <div class="set-row"><div class="k"><b>检查更新</b><span>看看有没有新版；有的话会提示</span></div>
+      <button class="btn ghost" onclick="checkUpdate()">检查</button></div>
+
+    <div class="set-row"><div class="k"><b>关于</b><span>今天吃啥 · 本地菜谱本　v1.1<br>数据只在本机，不上传。iPad 横屏使用体验最佳。</span></div></div>
   </div>`;
 }
 async function listVideos(){
   const v=db.recipes.filter(r=>r.hasVideo);
   if(!v.length)return toast('还没有存本地视频');
   alert('已存本地视频：\n\n'+v.map(r=>'· '+r.name+'  ('+(r.videoSize/1048576).toFixed(1)+' MB)').join('\n'));
+}
+
+/* ================= 更新 ================= */
+function doUpdate(){
+  const btn=$('updBtn'), txt=$('updTxt');
+  if(btn){btn.disabled=true;btn.textContent='更新中…';}
+  if(txt)txt.textContent='正在更新，马上好…';
+  sessionStorage.setItem('chisha-updated','1');
+  const go=()=>setTimeout(()=>location.reload(),450);
+  if(!('serviceWorker' in navigator)){go();return;}
+  navigator.serviceWorker.getRegistration().then(reg=>{
+    if(!reg){go();return;}
+    const p=reg.update?reg.update().catch(()=>{}):Promise.resolve();
+    Promise.race([p,new Promise(r=>setTimeout(r,1500))]).then(go);
+  }).catch(go);
+}
+function checkUpdate(){
+  if(!('serviceWorker' in navigator)){toast('这个浏览器不支持自动更新');return;}
+  toast('正在检查…');
+  navigator.serviceWorker.getRegistration().then(reg=>{
+    if(!reg){toast('直接刷新一下就行');return;}
+    (reg.update?reg.update():Promise.resolve()).then(()=>{
+      setTimeout(()=>{
+        if(reg.waiting||reg.installing){$('updateBar').classList.add('show');toast('发现新版本，点下面「更新」');}
+        else toast('已经是最新版本');
+      },1500);
+    }).catch(()=>toast('检查失败，稍后再试'));
+  }).catch(()=>toast('检查失败，稍后再试'));
+}
+if(sessionStorage.getItem('chisha-updated')){
+  sessionStorage.removeItem('chisha-updated');
+  setTimeout(()=>toast('已经是新版啦'),700);
 }
 
 /* ================= 备份 ================= */
