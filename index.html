@@ -43,6 +43,14 @@ input,textarea{outline:none}
 /* 顶部细工具栏 */
 .topbar{height:50px;box-sizing:content-box;padding:max(env(safe-area-inset-top),28px) 14px 0;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);background:var(--bg);flex:none;position:relative;z-index:5}
 .brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px;letter-spacing:.5px}
+.ic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
+.brand .dot .ic{width:15px;height:15px;stroke-width:2}
+.search span .ic{width:15px;height:15px}
+.item .em .ic{width:20px;height:20px;color:#d4694b}
+.empty .big .ic{width:44px;height:44px;margin:0 auto 12px;stroke-width:1.4;color:#dcc6b7}
+.srcbar .ic{display:inline-block;width:13px;height:13px;vertical-align:-2px;stroke-width:2;opacity:.85}
+.btn.tiny .ic{display:inline-block;width:14px;height:14px;vertical-align:-3px;stroke-width:1.9}
+.tip .ic{display:inline-block;width:14px;height:14px;vertical-align:-3px;stroke-width:1.9}
 .brand .dot{width:24px;height:24px;border-radius:8px;background:linear-gradient(140deg,var(--red),var(--orange));display:grid;place-items:center;font-size:13px;color:#fff}
 .spacer{flex:1}
 .btn{border-radius:12px;padding:8px 13px;font-weight:700;font-size:13.5px;background:var(--bg2);border:1px solid var(--line);white-space:nowrap}
@@ -231,7 +239,7 @@ video{width:100%;border-radius:14px;background:#000}
 <body>
 
 <div class="topbar">
-  <div class="brand"><span class="dot">🍲</span><span>今天吃啥</span></div>
+  <div class="brand"><span class="dot"><svg class="ic" viewBox="0 0 24 24"><path d="M3.4 11.2h17.2c0 4.3-3.9 7.6-8.6 7.6s-8.6-3.3-8.6-7.6z"/><path d="M8.6 8.4c0-1.6 1.3-2.2 1.3-3.6"/><path d="M12.6 8.4c0-1.6 1.3-2.2 1.3-3.6"/></svg></span><span>今天吃啥</span></div>
   <div class="spacer"></div>
   <button class="btn ghost" onclick="openImport()">粘贴导入</button>
   <button class="btn primary" onclick="openEdit(null)">＋ 新建</button>
@@ -247,7 +255,7 @@ video{width:100%;border-radius:14px;background:#000}
   <!-- 列表栏 -->
   <aside class="pane pane-list">
     <div class="list-head">
-      <div class="search"><span>🔍</span><input id="searchInput" placeholder="搜菜名，或搜“土豆”" oninput="renderList()"></div>
+      <div class="search"><span><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.6"/><path d="M16 16l4.2 4.2"/></svg></span><input id="searchInput" placeholder="搜菜名，或搜“土豆”" oninput="renderList()"></div>
       <div class="chips" id="chips"></div>
     </div>
     <div class="list-body" id="listBody"></div>
@@ -268,7 +276,7 @@ video{width:100%;border-radius:14px;background:#000}
     <h2>粘贴导入</h2>
     <p class="hint">把整理好的文字整段粘进来，会自动拆成菜谱卡。多条之间用一行 <b>---</b> 分隔。</p>
     <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">
-      <button class="btn tiny" onclick="pasteFromClipboard()">📋 读取剪贴板</button>
+      <button class="btn tiny" onclick="pasteFromClipboard()"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="4.6" width="14" height="15.8" rx="2.2"/><path d="M9 4.6V3.2h6v1.4"/><path d="M8.6 10h6.8M8.6 14h4.8"/></svg> 读取剪贴板</button>
       <button class="btn tiny" onclick="fillTemplate()">插入格式模板</button>
     </div>
     <textarea class="field" id="importText" style="min-height:210px" placeholder="菜名：土豆炖鸡块&#10;份量：2 人份&#10;食材：&#10;- 鸡腿 2 个&#10;- 土豆 2 个&#10;做法：&#10;1. 鸡腿切块焯水&#10;2. 土豆煎至微黄，加水炖 20 分钟&#10;小贴士：土豆先煎更粉&#10;博主：某某&#10;来源：https://v.douyin.com/xxxxxx"></textarea>
@@ -318,7 +326,7 @@ video{width:100%;border-radius:14px;background:#000}
 <!-- 视频播放弹层 -->
 <div class="modal" id="trashModal">
   <div class="sheet">
-    <h2>🗑 回收站</h2>
+    <h2>回收站</h2>
     <p class="hint">删掉的菜谱先放这里，30 天后自动清空，期间随时能恢复。</p>
     <div id="trashList" style="max-height:46vh;overflow-y:auto"></div>
     <div class="actions">
@@ -348,6 +356,19 @@ video{width:100%;border-radius:14px;background:#000}
 <div class="toast" id="toast"></div>
 
 <script>
+/* ================= 线性图标（扁平化） ================= */
+const IC={
+ bowl:'<path d="M3.4 11.2h17.2c0 4.3-3.9 7.6-8.6 7.6s-8.6-3.3-8.6-7.6z"/><path d="M8.6 8.4c0-1.6 1.3-2.2 1.3-3.6"/><path d="M12.6 8.4c0-1.6 1.3-2.2 1.3-3.6"/>',
+ video:'<rect x="3" y="5.2" width="18" height="13.6" rx="2.6"/><path d="M10.4 9.6v4.8l4.2-2.4z"/>',
+ search:'<circle cx="11" cy="11" r="6.6"/><path d="M16 16l4.2 4.2"/>',
+ clipboard:'<rect x="5" y="4.6" width="14" height="15.8" rx="2.2"/><path d="M9 4.6V3.2h6v1.4"/><path d="M8.6 10h6.8M8.6 14h4.8"/>',
+ trash:'<path d="M4.6 7h14.8"/><path d="M9.2 7V4.9h5.6V7"/><path d="M6.6 7l.9 12.1a1.7 1.7 0 0 0 1.7 1.6h5.6a1.7 1.7 0 0 0 1.7-1.6L17.4 7"/>',
+ bulb:'<path d="M9.2 17.4h5.6"/><path d="M10.2 20.4h3.6"/><path d="M12 3.6a5.5 5.5 0 0 0-3.2 9.9c.6.5 1 1.2 1 2h4.4c0-.8.4-1.5 1-2A5.5 5.5 0 0 0 12 3.6z"/>',
+ user:'<circle cx="12" cy="8.6" r="3.5"/><path d="M5.2 20c.8-3.6 3.6-5.4 6.8-5.4s6 1.8 6.8 5.4"/>',
+ link:'<path d="M10.6 13.4a3.6 3.6 0 0 0 5.1 0l2.9-2.9a3.6 3.6 0 0 0-5.1-5.1l-1.4 1.4"/><path d="M13.4 10.6a3.6 3.6 0 0 0-5.1 0l-2.9 2.9a3.6 3.6 0 0 0 5.1 5.1l1.4-1.4"/>'
+};
+function svgOf(k){ return '<svg class="ic" viewBox="0 0 24 24">'+(IC[k]||IC.bowl)+'</svg>'; }
+
 /* ================= 基础 ================= */
 const KEY='jintianchisha-v1';
 const CATS=['全部','家常','快手','汤','面食','烘焙','其他'];
@@ -579,7 +600,7 @@ function renderList(){
   const list=filtered();
   const el=$('listBody');
   if(!list.length){
-    el.innerHTML=`<div class="empty" style="padding:40px 16px"><span class="big">🍳</span>还没有菜谱<br><span style="font-size:12.5px">点右上「粘贴导入」，或「＋新建」</span></div>`;
+    el.innerHTML=`<div class="empty" style="padding:40px 16px"><span class="big">${svgOf('bowl')}</span>还没有菜谱<br><span style="font-size:12.5px">点右上「粘贴导入」，或「＋新建」</span></div>`;
     return;
   }
   el.innerHTML=list.map(r=>{
@@ -587,7 +608,7 @@ function renderList(){
     return `<div class="itemwrap">
       <div class="itemact" onclick="event.stopPropagation();delRecipe('${r.id}')">删除</div>
       <div class="item ${on?'on':''}" onclick="selectRecipe('${r.id}')">
-        <div class="em">${r.hasVideo?'🎬':'🍲'}</div>
+        <div class="em">${svgOf(r.hasVideo?'video':'bowl')}</div>
         <div class="tx"><b>${esc(r.name)}</b><span>${r.ings.length} 样食材 · ${r.steps.filter(s=>s.text&&s.text.indexOf('还没写')<0).length} 步${r.cooked?` · 做过 ${r.cooked} 次`:''}</span></div>
       </div>
     </div>`;
@@ -614,7 +635,7 @@ function renderDetail(){
   const r=getCur();
   const el=$('paneMain');
   if(!r){
-    el.innerHTML=`<div class="empty"><span class="big">🍲</span>左边选一道菜<br><span style="font-size:12.5px">或者点右上「粘贴导入」，把抖音菜谱整段粘进来</span></div>`;
+    el.innerHTML=`<div class="empty"><span class="big">${svgOf('bowl')}</span>左边选一道菜<br><span style="font-size:12.5px">或者点右上「粘贴导入」，把抖音菜谱整段粘进来</span></div>`;
     return;
   }
   const scale=(r.viewPortions||3)/(r.basePortions||2);
@@ -653,7 +674,7 @@ function renderDetail(){
       <div class="box">
         <h2>做法 <em>${r.steps.length} 步</em></h2>
         ${steps}
-        ${r.tip?`<div class="tip" style="margin-top:14px"><b>💡 小贴士</b>${esc(r.tip)}</div>`:''}
+        ${r.tip?`<div class="tip" style="margin-top:14px"><b>${svgOf('bulb')} 小贴士</b>${esc(r.tip)}</div>`:''}
       </div>
     </div>
 
@@ -665,8 +686,8 @@ function renderDetail(){
         : `<button class="vbtn" onclick="pickVideo('${r.id}')">＋ 本地视频</button>`}
     </div>
     <div class="srcbar">
-      ${r.blogger?`👤 ${esc(r.blogger)}<br>`:''}
-      ${r.src?`🔗 <a href="${esc(r.src)}" target="_blank" style="color:inherit">${esc(r.src)}</a>`:''}
+      ${r.blogger?`${svgOf('user')} ${esc(r.blogger)}<br>`:''}
+      ${r.src?`${svgOf('link')} <a href="${esc(r.src)}" target="_blank" style="color:inherit">${esc(r.src)}</a>`:''}
       ${(!r.blogger&&!r.src)?'还没记来源，点「编辑」可以补上博主和原链接':''}
     </div>
   </div>`;
@@ -886,7 +907,7 @@ async function renderSettings(){
   const days=last?Math.floor((Date.now()-db.lastBackup)/86400000):null;
 
   el.innerHTML=`<div class="set">
-    <h1 style="font-size:22px;margin:0 0 4px">⚙️ 设置</h1>
+    <h1 style="font-size:22px;margin:0 0 4px">设置</h1>
     <p class="shop-hint">菜谱只存在这台设备上，别人打开这个网址看到的是空的。</p>
 
     <div class="set-row"><div class="k"><b>导出备份</b><span>生成一个 .json 文件，含所有菜谱文字${last?`；上次：${last.toLocaleDateString('zh-CN')}`:'；还没备份过'}${days!=null&&days>=7?`（已 ${days} 天）`:''}</span></div>
